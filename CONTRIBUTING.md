@@ -91,16 +91,19 @@ the x86_64 build. `dart run` builds it once more, for itself, which is why the c
 a test of the word files runs `dart run` and allows it 30 seconds.
 
 If you changed the studio, also run the 2 journeys in Chrome, in `studio/`. Set `CHROME_EXECUTABLE` to
-a Chrome or Chrome for Testing binary; the script fetches the matching chromedriver the first time:
+a Chrome for Testing binary, not the Google Chrome installed on the machine; the script fetches the matching
+chromedriver the first time:
 
 ```bash
-CHROME_EXECUTABLE="/path/to/chrome" ./tool/journeys.sh
+CHROME_EXECUTABLE="/path/to/chrome-for-testing" ./tool/journeys.sh
 ```
 
-And the tests that run only in Chrome:
+And the tests that run only in Chrome, in the same Chrome for Testing (without `CHROME_EXECUTABLE`, Flutter
+would open the installed Google Chrome, so the line stops instead):
 
 ```bash
-grep -rlE "^@TestOn\('browser'\)|'chrome-only'" test | sort | xargs flutter test --platform chrome
+: "${CHROME_EXECUTABLE:?set CHROME_EXECUTABLE to Chrome for Testing (CONTRIBUTING.md)}" &&
+  grep -rlE "^@TestOn\('browser'\)|'chrome-only'" test | sort | xargs flutter test --platform chrome
 ```
 
 The pixel comparisons check the shared photo and the sheet's footer against pictures drawn on a Mac. Other
