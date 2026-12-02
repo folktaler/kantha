@@ -10,7 +10,8 @@
    --reference  JSON files named <photo without .jpg>.<anything>.json, each {"squares": [[[x, y] x 4], ...]} in
                 the finder's 900 px working picture
    --slow       Chrome's CPU slow-down for the slowed timing (Emulation.setCPUThrottlingRate); 1 skips it
-   --chrome     the Chrome to run (default: Google Chrome on a Mac)
+   --chrome     the Chrome to run (default: CHROME_EXECUTABLE, the Chrome for Testing the journeys and the Chrome
+                step of the checks use; never the Google Chrome installed on the machine)
    --cells      a folder holding crops/00.png, 01.png … (one cloth square each) and key.json ({"cloth": [picture
                 numbers], …}); default <photos>/halloween, skipped when it has no key.json. A <reference>/
                 <folder name>.json, {"labels": […]}, is the Python grouping to compare with
@@ -39,7 +40,7 @@ Future<void> main(List<String> args) async {
   final reference = opt('reference', '');
   final slow = int.parse(opt('slow', '6'));
   final runs = int.parse(opt('runs', '1'));
-  final chrome = opt('chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+  final chrome = opt('chrome', Platform.environment['CHROME_EXECUTABLE'] ?? '');
   final jsonOut = opt('json', '');
   final cells = Directory(opt('cells', '${photos.path}/halloween'));
   final measure = args.contains('--measure');
@@ -52,6 +53,14 @@ Future<void> main(List<String> args) async {
   final names = named.isNotEmpty
       ? named
       : ([for (final f in photos.listSync()) if (f.path.endsWith('.jpg')) f.uri.pathSegments.last]..sort());
+  if (chrome.isEmpty || !File(chrome).existsSync()) {
+    stderr.writeln(
+      chrome.isEmpty
+          ? 'finder_bench: no Chrome given (set CHROME_EXECUTABLE or pass --chrome; CONTRIBUTING.md).'
+          : 'finder_bench: $chrome does not exist (set CHROME_EXECUTABLE or pass --chrome; CONTRIBUTING.md).',
+    );
+    exit(2);
+  }
   for (final f in ['web/finder_worker.js', 'web/opencv_finder.js']) {
     if (!File(f).existsSync()) {
       stderr.writeln('finder_bench: $f is missing (run tool/prepare_web.sh in studio/).');
