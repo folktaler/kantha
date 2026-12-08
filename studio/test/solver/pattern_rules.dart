@@ -76,9 +76,8 @@ Case runCase(LayoutKey key, Box box, BoardSize g, int seed, {SolveOptions? optio
 /* The studio's pattern names, for the table (messages/en.json's titles). */
 const Map<LayoutKey, String> patternName = {
   LayoutKey.contrast: 'Chess', LayoutKey.gradient: 'Gradient', LayoutKey.medallion: 'Centre', LayoutKey.wave: 'Wave',
-  LayoutKey.framed: 'Border', LayoutKey.cross: 'Cross', LayoutKey.spectrum: 'Spectrum', LayoutKey.boro: 'Mixed',
-  LayoutKey.blocks: 'Blocks', LayoutKey.medallionPrint: 'Ripple', LayoutKey.heart: 'Heart', LayoutKey.stripes: 'Stripes',
-  LayoutKey.zigzag: 'Zigzag', LayoutKey.chain: 'Chain', LayoutKey.diamond: 'Diamond',
+  LayoutKey.cross: 'Cross', LayoutKey.spectrum: 'Spectrum', LayoutKey.stripes: 'Stripes', LayoutKey.zigzag: 'Zigzag',
+  LayoutKey.chain: 'Chain', LayoutKey.mountain: 'Mountain',
 };
 
 double _d(Object? v) => (v as num).toDouble();

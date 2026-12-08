@@ -309,18 +309,6 @@ abstract class L {
   /// **'Bands of tone on the diagonal, the bargello way.'**
   String get canvasLayoutsWaveName;
 
-  /// No description provided for @canvasLayoutsFramedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Border'**
-  String get canvasLayoutsFramedTitle;
-
-  /// No description provided for @canvasLayoutsFramedName.
-  ///
-  /// In en, this message translates to:
-  /// **'Dark outer ring anchoring the panel.'**
-  String get canvasLayoutsFramedName;
-
   /// No description provided for @canvasLayoutsCrossTitle.
   ///
   /// In en, this message translates to:
@@ -344,54 +332,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Cool on the left, running warm to the right.'**
   String get canvasLayoutsSpectrumName;
-
-  /// No description provided for @canvasLayoutsBoroTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Mixed'**
-  String get canvasLayoutsBoroTitle;
-
-  /// No description provided for @canvasLayoutsBoroName.
-  ///
-  /// In en, this message translates to:
-  /// **'No pattern, just nothing repeating or muddy.'**
-  String get canvasLayoutsBoroName;
-
-  /// No description provided for @canvasLayoutsBlocksTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Blocks'**
-  String get canvasLayoutsBlocksTitle;
-
-  /// No description provided for @canvasLayoutsBlocksName.
-  ///
-  /// In en, this message translates to:
-  /// **'Colour gathered where the cloth wants to cluster, seams still held apart.'**
-  String get canvasLayoutsBlocksName;
-
-  /// No description provided for @canvasLayoutsMedallionPrintTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Ripple'**
-  String get canvasLayoutsMedallionPrintTitle;
-
-  /// No description provided for @canvasLayoutsMedallionPrintName.
-  ///
-  /// In en, this message translates to:
-  /// **'The busiest cloth at the heart, plainer out to the edge.'**
-  String get canvasLayoutsMedallionPrintName;
-
-  /// No description provided for @canvasLayoutsHeartTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Heart'**
-  String get canvasLayoutsHeartTitle;
-
-  /// No description provided for @canvasLayoutsHeartName.
-  ///
-  /// In en, this message translates to:
-  /// **'A red heart on the lightest cloth, every seam around it held apart.'**
-  String get canvasLayoutsHeartName;
 
   /// No description provided for @canvasLayoutsStripesTitle.
   ///
@@ -429,23 +369,17 @@ abstract class L {
   /// **'Dark chains on the diagonals, over a light ground.'**
   String get canvasLayoutsChainName;
 
-  /// No description provided for @canvasLayoutsDiamondTitle.
+  /// No description provided for @canvasLayoutsMountainTitle.
   ///
   /// In en, this message translates to:
-  /// **'Diamond'**
-  String get canvasLayoutsDiamondTitle;
+  /// **'Mountain'**
+  String get canvasLayoutsMountainTitle;
 
-  /// No description provided for @canvasLayoutsDiamondName.
+  /// No description provided for @canvasLayoutsMountainName.
   ///
   /// In en, this message translates to:
-  /// **'Rings of colour, dark, middle and light, spreading out from the centre.'**
-  String get canvasLayoutsDiamondName;
-
-  /// No description provided for @canvasNotFillableNoColour.
-  ///
-  /// In en, this message translates to:
-  /// **'this box has no cloth with that colour'**
-  String get canvasNotFillableNoColour;
+  /// **'A dark mountain rising to a peak, under a light sky.'**
+  String get canvasLayoutsMountainName;
 
   /// No description provided for @canvasNotFillableFewPieces.
   ///
@@ -453,29 +387,11 @@ abstract class L {
   /// **'this box has too few pieces near that colour to fill the shape'**
   String get canvasNotFillableFewPieces;
 
-  /// No description provided for @canvasNotFillableNoDarkEnough.
-  ///
-  /// In en, this message translates to:
-  /// **'this box has no cloth of that colour dark enough to stand against the ground'**
-  String get canvasNotFillableNoDarkEnough;
-
-  /// No description provided for @canvasNotFillableNoFamilies.
-  ///
-  /// In en, this message translates to:
-  /// **'this box has too few coloured cloths to make its colour families'**
-  String get canvasNotFillableNoFamilies;
-
   /// No description provided for @canvasNotFillableNoChainCloth.
   ///
   /// In en, this message translates to:
   /// **'this box has no dark cloth with enough pieces for every link'**
   String get canvasNotFillableNoChainCloth;
-
-  /// No description provided for @canvasNotFillableNoRingFamily.
-  ///
-  /// In en, this message translates to:
-  /// **'this box has too few pieces of one colour for each ring'**
-  String get canvasNotFillableNoRingFamily;
 
   /// No description provided for @canvasLayoutCannot.
   ///

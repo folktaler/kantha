@@ -377,6 +377,17 @@ class Shelf {
         return (db.select(db.designs)..where((x) => x.id.equals(copy))).getSingle();
       });
 
+  /* The saved designs whose template is not one of `layouts` go (owner, 8 December 2026: a design made on one of the
+     templates the studio no longer has is deleted from the device); each one's picture stays, as Picture only (design
+     null), as the designs a removed cloth takes with it. Every other design is left as it is. How many went. */
+  Future<int> dropDesignsNotOn(Set<String> layouts) => _write(() async {
+        final gone = await (db.selectOnly(db.designs)..addColumns([db.designs.id])..where(db.designs.layout.isNotIn(layouts)))
+            .map((r) => r.read(db.designs.id)!).get();
+        if (gone.isEmpty) return 0;
+        await (db.update(db.pictures)..where((p) => p.design.isIn(gone))).write(const PicturesCompanion(design: Value(null)));
+        return (db.delete(db.designs)..where((d) => d.id.isIn(gone))).go();
+      });
+
   /* She deletes a design: its picture goes with it. */
   Future<void> deleteDesign(String id) => _write(() async {
         await (db.delete(db.pictures)..where((x) => x.design.equals(id))).go();

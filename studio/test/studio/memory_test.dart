@@ -12,14 +12,14 @@ void main() {
   test('another box or another template has nothing remembered', () {
     final m = remember(const {}, keyOf(3, LayoutKey.contrast), a);
     expect(recall(m, keyOf(4, LayoutKey.contrast)), isNull);
-    expect(recall(m, keyOf(3, LayoutKey.heart)), isNull);
+    expect(recall(m, keyOf(3, LayoutKey.mountain)), isNull);
   });
   test('a deleted design is forgotten, and the arrangement it held still shows', () {
     final m = remember(remember(const {}, keyOf(3, LayoutKey.contrast), a.copyWith(savedId: 'gone', savedGrid: 's1')),
-        keyOf(3, LayoutKey.heart), a.copyWith(seed: 8, savedId: 'kept', savedGrid: 's2'));
+        keyOf(3, LayoutKey.mountain), a.copyWith(seed: 8, savedId: 'kept', savedGrid: 's2'));
     final after = forget(m, 'gone');
     expect(recall(after, keyOf(3, LayoutKey.contrast)), a);
-    expect(recall(after, keyOf(3, LayoutKey.heart)), a.copyWith(seed: 8, savedId: 'kept', savedGrid: 's2'));
+    expect(recall(after, keyOf(3, LayoutKey.mountain)), a.copyWith(seed: 8, savedId: 'kept', savedGrid: 's2'));
     expect(recall(m, keyOf(3, LayoutKey.contrast))!.savedId, 'gone', reason: 'the memory it was given is unchanged');
   });
   test('remembering again replaces, and never changes the memory it was given', () {

@@ -139,12 +139,6 @@ class LEn extends L {
       'Bands of tone on the diagonal, the bargello way.';
 
   @override
-  String get canvasLayoutsFramedTitle => 'Border';
-
-  @override
-  String get canvasLayoutsFramedName => 'Dark outer ring anchoring the panel.';
-
-  @override
   String get canvasLayoutsCrossTitle => 'Cross';
 
   @override
@@ -157,34 +151,6 @@ class LEn extends L {
   @override
   String get canvasLayoutsSpectrumName =>
       'Cool on the left, running warm to the right.';
-
-  @override
-  String get canvasLayoutsBoroTitle => 'Mixed';
-
-  @override
-  String get canvasLayoutsBoroName =>
-      'No pattern, just nothing repeating or muddy.';
-
-  @override
-  String get canvasLayoutsBlocksTitle => 'Blocks';
-
-  @override
-  String get canvasLayoutsBlocksName =>
-      'Colour gathered where the cloth wants to cluster, seams still held apart.';
-
-  @override
-  String get canvasLayoutsMedallionPrintTitle => 'Ripple';
-
-  @override
-  String get canvasLayoutsMedallionPrintName =>
-      'The busiest cloth at the heart, plainer out to the edge.';
-
-  @override
-  String get canvasLayoutsHeartTitle => 'Heart';
-
-  @override
-  String get canvasLayoutsHeartName =>
-      'A red heart on the lightest cloth, every seam around it held apart.';
 
   @override
   String get canvasLayoutsStripesTitle => 'Stripes';
@@ -208,35 +174,19 @@ class LEn extends L {
       'Dark chains on the diagonals, over a light ground.';
 
   @override
-  String get canvasLayoutsDiamondTitle => 'Diamond';
+  String get canvasLayoutsMountainTitle => 'Mountain';
 
   @override
-  String get canvasLayoutsDiamondName =>
-      'Rings of colour, dark, middle and light, spreading out from the centre.';
-
-  @override
-  String get canvasNotFillableNoColour =>
-      'this box has no cloth with that colour';
+  String get canvasLayoutsMountainName =>
+      'A dark mountain rising to a peak, under a light sky.';
 
   @override
   String get canvasNotFillableFewPieces =>
       'this box has too few pieces near that colour to fill the shape';
 
   @override
-  String get canvasNotFillableNoDarkEnough =>
-      'this box has no cloth of that colour dark enough to stand against the ground';
-
-  @override
-  String get canvasNotFillableNoFamilies =>
-      'this box has too few coloured cloths to make its colour families';
-
-  @override
   String get canvasNotFillableNoChainCloth =>
       'this box has no dark cloth with enough pieces for every link';
-
-  @override
-  String get canvasNotFillableNoRingFamily =>
-      'this box has too few pieces of one colour for each ring';
 
   @override
   String canvasLayoutCannot(String title, String why) {

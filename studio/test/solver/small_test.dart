@@ -88,18 +88,14 @@ void main() {
       'gradient': [228, 203, 178, 153, 128, 211, 186, 161, 136, 111, 195, 170, 145, 120, 95, 178, 153, 128, 103, 78, 161, 136, 111, 86, 61, 145, 120, 95, 70, 45, 128, 103, 78, 53, 28],
       'medallion': [228, 203, 194, 203, 228, 185, 152, 139, 152, 185, 152, 106, 83, 106, 152, 139, 83, 28, 83, 139, 152, 106, 83, 106, 152, 185, 152, 139, 152, 185, 228, 203, 194, 203, 228],
       'wave': [228, 228, 128, 128, 28, 228, 128, 128, 28, 28, 128, 128, 28, 28, 228, 128, 28, 28, 228, 228, 28, 28, 228, 228, 228, 28, 228, 228, 228, 228, 228, 228, 228, 228, 128],
-      'framed': [28, 28, 28, 28, 28, 28, 128, 128, 128, 28, 28, 128, 228, 128, 28, 28, 128, 228, 128, 28, 28, 128, 228, 128, 28, 28, 128, 128, 128, 28, 28, 28, 28, 28, 28],
       'cross': [28, 153, 228, 153, 28, 111, 70, 195, 70, 111, 195, 70, 111, 70, 195, 228, 153, 28, 153, 228, 195, 70, 111, 70, 195, 111, 70, 195, 70, 111, 28, 153, 228, 153, 28],
       'spectrum': [78, 103, 128, 153, 178, 78, 103, 128, 153, 178, 78, 103, 128, 153, 178, 78, 103, 128, 153, 178, 78, 103, 128, 153, 178, 78, 103, 128, 153, 178, 78, 103, 128, 153, 178],
-      'boro': [28, 178, 78, 228, 128, 128, 28, 178, 78, 228, 228, 128, 28, 178, 78, 78, 228, 128, 28, 178, 178, 78, 228, 128, 28, 28, 178, 78, 228, 128, 128, 28, 178, 78, 228],
-      'blocks': [68, 68, 68, 138, 138, 68, 68, 68, 138, 138, 68, 68, 68, 138, 138, 198, 198, 198, 198, 198, 198, 198, 198, 198, 198, 198, 198, 198, 198, 198, 198, 198, 198, 198, 198],
-      'medallionPrint': [228, 203, 194, 203, 228, 185, 152, 139, 152, 185, 152, 106, 83, 106, 152, 139, 83, 28, 83, 139, 152, 106, 83, 106, 152, 185, 152, 139, 152, 185, 228, 203, 194, 203, 228],
-      'heart': [228, 228, 228, 228, 228, 228, 88, 228, 88, 228, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 228, 88, 88, 88, 228, 228, 228, 88, 228, 228, 228, 228, 228, 228, 228],
       'stripes': [28, 28, 28, 28, 28, 228, 228, 228, 228, 228, 28, 28, 28, 28, 28, 228, 228, 228, 228, 228, 28, 28, 28, 28, 28, 228, 228, 228, 228, 228, 28, 28, 28, 28, 28],
       'zigzag': [128, 228, 228, 228, 128, 128, 128, 228, 128, 128, 28, 128, 128, 128, 28, 28, 28, 128, 28, 28, 228, 28, 28, 28, 228, 228, 228, 28, 228, 228, 128, 228, 228, 228, 128],
       // The Single Irish Chain, links six squares apart (1 November 2026): Dart, not the TypeScript.
       'chain': [228, 228, 228, 228, 228, 28, 228, 228, 228, 28, 228, 28, 228, 28, 228, 228, 228, 28, 228, 228, 228, 28, 228, 28, 228, 28, 228, 228, 228, 28, 228, 228, 228, 228, 228],
-      'diamond': [228, 128, 28, 128, 228, 128, 28, 228, 28, 128, 28, 228, 128, 228, 28, 228, 128, 28, 128, 228, 28, 228, 128, 228, 28, 128, 28, 228, 28, 128, 228, 128, 28, 128, 228],
+      // One mountain under the sky (8 December 2026): its peak at Chain's middle crossing, darker row by row down.
+      'mountain': [228, 228, 228, 228, 228, 228, 228, 228, 228, 228, 228, 228, 228, 228, 228, 228, 228, 128, 228, 228, 228, 95, 95, 95, 228, 61, 61, 61, 61, 61, 28, 28, 28, 28, 28],
     };
     expect(want.keys, [for (final k in layoutKeys) k.name]);
     for (final key in layoutKeys) {
@@ -107,25 +103,16 @@ void main() {
     }
   });
 
-  /* What the TypeScript gave on these inputs (node, seed 7, mount none):
-       members [0, 1, 2]    (27 pieces): heart refuses 'fewPieces', anchors {1: 1}; every other template fills; no grid for any
-       members [3, 4, 5, 6] (25 pieces): heart refuses 'noDarkEnough', anchors {1: 5}; no grid for any */
+  /* A box of fewer pieces than the panel's 35 (members [0, 1, 2], 27 pieces; [3, 4, 5, 6], 25): every template fills by
+     its own rules, and none deals a grid. */
   group('a box too small for the panel', () {
     final pool = fixturePool(), edge = fixtureEdge(), stock = ints(poolFixture['stock']);
     final base = Base(pool, edge, stock);
-    for (final (members, why, anchor) in [([0, 1, 2], Unfillable.fewPieces, 1), ([3, 4, 5, 6], Unfillable.noDarkEnough, 5)]) {
-      test('members $members: the heart and the diamond give their reasons, and no template deals a grid', () {
-        final heart = modelFor(LayoutKey.heart, ObjectiveInput(pool: pool, edge: edge, members: members,
-            mount: Mount.none, stock: stock));
-        expect(heart.fills, isFalse);
-        expect(heart.why, why);
-        expect(heart.anchors, {1: anchor});
-        final diamond = modelFor(LayoutKey.diamond, ObjectiveInput(pool: pool, edge: edge, members: members,
-            mount: Mount.none, stock: stock));
-        expect(diamond.why, Unfillable.noRingFamily);
+    for (final members in [[0, 1, 2], [3, 4, 5, 6]]) {
+      test('members $members: no template deals a grid', () {
         for (final key in layoutKeys) {
           final s = solveLayout(key, base, members, Mount.none, 7);
-          expect(s.fills, key != LayoutKey.heart && key != LayoutKey.diamond, reason: key.name);
+          expect(s.fills, isTrue, reason: key.name);
           expect(s.grid, isNull, reason: key.name);
           expect(s.rot, isNull, reason: key.name);
         }

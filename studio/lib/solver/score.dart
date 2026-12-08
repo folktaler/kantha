@@ -22,11 +22,10 @@ List<Pair> pairsFor(int rows, int cols, List<(int, int)> offsets) {
 
 class Weights {
   const Weights({required this.clump, required this.contrast, required this.lightness, required this.printClash,
-      required this.printFrame, required this.balance, required this.deTarget, required this.sameColour, required this.lTarget,
+      required this.printFrame, required this.balance, required this.deTarget, required this.lTarget,
       required this.frameLTarget});
-  /* deTarget: the colour difference a seam asks for (CAM16-UCS ΔE′); sameColour: within it (a′b′ only), a cloth is
-     "that colour". */
-  final double clump, contrast, lightness, printClash, printFrame, balance, deTarget, sameColour, lTarget, frameLTarget;
+  /* deTarget: the colour difference a seam asks for (CAM16-UCS ΔE′). */
+  final double clump, contrast, lightness, printClash, printFrame, balance, deTarget, lTarget, frameLTarget;
 }
 
 class Pool {
@@ -56,21 +55,13 @@ class Objective {
   final bool balance;
   final Float64List seamLTarget, seamL, seamDE, seamFrame;
   final Uint8List boundary;
-  Float64List? targetL, wL, targetHue, wHue, wColour, targetOrient, wOrient, wAvoid;
+  Float64List? targetL, wL, targetHue, wHue, targetOrient, wOrient;
   List<bool>? hueExclude;
   /* Where Spectrum's hue line cuts the CAM16 hue circle (purpleCut); targetHue is a position on that line. */
   double hueCut = 0;
   /* What a square costs, in degrees on the hue line, for an uncoloured cloth (hueExclude): never less than the farthest
      a coloured cloth can be from a target, the box's run from its warmest coloured cloth to its coolest (compile). */
   double hueExcludeGap = 0;
-  Int32List? targetColour;
-  /* Per square, the colour distance (CAM16-UCS a′b′) its cloth may be from its targetColour at no cost; null, or 0, for
-     every square of Blocks' and Diamond's families. sameColour on Heart's heart, whose rule counts every cloth that
-     near as the heart's colour. */
-  Float64List? colourFree;
-  /* A colour a square stays away from (Heart's ground from the heart's cloth): a cloth within sameColour of it is that
-     colour, and costs as much wherever it falls within; beyond, nothing. */
-  Int32List? avoidColour;
   /* The one cloth a square must take (Chain's links), -1 for none; any other costs pinWeight. */
   Int32List? pin;
   double pinWeight = 0;
@@ -83,27 +74,20 @@ Objective newObjective({required int rows, required int cols, required List<Pair
 
 sealed class SeamRule { const SeamRule(); }
 class SeamFull extends SeamRule { const SeamFull(); }
-class SeamLightness extends SeamRule { const SeamLightness(); }
 class SeamNone extends SeamRule { const SeamNone(); }
-class SeamCustom extends SeamRule {
-  const SeamCustom({required this.lTarget, required this.weight});
-  final double lTarget, weight;
-}
 
 typedef SeamWeights = ({double lTarget, double l, double de, double frame});
 
 SeamWeights seamOf(SeamRule rule, Weights w) => switch (rule) {
-      SeamCustom(:final lTarget, :final weight) => (lTarget: lTarget, l: weight, de: 0.0, frame: 0.0),
       SeamNone() => (lTarget: w.lTarget, l: 0.0, de: 0.0, frame: 0.0),
-      SeamLightness() => (lTarget: w.lTarget, l: w.lightness, de: 0.0, frame: 0.0),
       SeamFull() => (lTarget: w.lTarget, l: w.lightness, de: w.contrast, frame: w.printFrame),
     };
 
 class Prepared {
-  Prepared(this.n, this.de, this.dl, this.dc, this.l, this.vw, this.busy, this.hue, this.grain, this.coherence);
+  Prepared(this.n, this.de, this.dl, this.l, this.vw, this.busy, this.hue, this.grain, this.coherence);
   final int n;
-  /* de: CAM16-UCS ΔE′; dl: |ΔL*|; dc: CAM16-UCS a′b′ distance; hue: CAM16 hue angle. */
-  final Float64List de, dl, dc;
+  /* de: CAM16-UCS ΔE′; dl: |ΔL*|; hue: CAM16 hue angle. */
+  final Float64List de, dl;
   final List<double> l, vw, hue, grain, coherence;
   final List<bool> busy;
 }
@@ -114,16 +98,15 @@ double _at(List<double?>? list, int i) => list != null && i < list.length ? (lis
 /* Every colour difference is CAM16-UCS (cam16.dart); lightness differences are CIE L*. */
 Prepared prepare(Pool pool) {
   final n = pool.lab.length;
-  final de = Float64List(n * n), dl = Float64List(n * n), dc = Float64List(n * n);
+  final de = Float64List(n * n), dl = Float64List(n * n);
   final ucs = [for (final l in pool.lab) ucsOf(l)];
   for (var i = 0; i < n; i++) {
     for (var j = 0; j < n; j++) {
       de[i * n + j] = deUcs(ucs[i], ucs[j]);
       dl[i * n + j] = (pool.lightness[i] - pool.lightness[j]).abs();
-      dc[i * n + j] = chromaUcs(ucs[i], ucs[j]);
     }
   }
-  return Prepared(n, de, dl, dc, pool.lightness, pool.visualWeight ?? [for (final l in pool.lightness) 100 - l],
+  return Prepared(n, de, dl, pool.lightness, pool.visualWeight ?? [for (final l in pool.lightness) 100 - l],
       pool.busy, [for (final u in ucs) u.hue],
       [for (var i = 0; i < n; i++) _at(pool.grain, i)], [for (var i = 0; i < n; i++) _at(pool.coherence, i)]);
 }
@@ -184,11 +167,7 @@ Breakdown score(List<int> grid, Objective obj, Prepared prep, [List<int>? rot]) 
       final gap = (obj.hueExclude?[f] ?? false) ? obj.hueExcludeGap : hueOnLine(prep.hue[f], obj.hueCut) - obj.targetHue![i];
       hueFit += gap * gap * obj.wHue![i];
     }
-    if (obj.targetColour != null) { final d = prep.dc[f * n + obj.targetColour![i]]; if (d > (obj.colourFree?[i] ?? 0)) block += d * obj.wColour![i]; }
-    // Avoiding a colour and taking a pinned cloth are colour terms too, so they count in `block`.
-    if (obj.avoidColour != null && obj.avoidColour![i] >= 0) {
-      if (prep.dc[f * n + obj.avoidColour![i]] <= w.sameColour) block += w.sameColour * obj.wAvoid![i];
-    }
+    // Taking a pinned cloth counts in `block`.
     if (obj.pin != null && obj.pin![i] >= 0 && f != obj.pin![i]) block += obj.pinWeight;
     if (obj.targetOrient != null && obj.wOrient![i] > 0 && prep.coherence[f] > 0) {
       final t = obj.targetOrient![i];

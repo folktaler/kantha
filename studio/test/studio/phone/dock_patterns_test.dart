@@ -201,8 +201,8 @@ void main() {
     final c = await pumpOnSample(tester, size: phone);
     await tester.runAsync(() async {
       final greys = await c.shelf.makeBox();
-      for (final l in [25.0, 50.0, 75.0]) {
-        await c.shelf.addCloth(box: greys, photo: fixtureJpeg, measured: measuredFor(l: l), fabric: 'Cotton', pieces: 12);
+      for (final (l, n) in [(25.0, 8), (50.0, 8), (75.0, 20)]) {
+        await c.shelf.addCloth(box: greys, photo: fixtureJpeg, measured: measuredFor(l: l), fabric: 'Cotton', pieces: n);
       }
       await Future<void>.delayed(const Duration(milliseconds: 50));
       c.openBox(greys);
@@ -221,15 +221,16 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  // The Sample box fills every pattern, so a box of three greys (36 pieces) stands in: it has no red for the heart.
+  // The Sample box fills every pattern, so a box of three greys (36 pieces) stands in: no cloth in its darker half has a
+  // piece for each of Chain's 9 links.
   testWidgets('on a phone a pattern the box cannot fill stays in the strip at 35 %; a tap says why and changes nothing',
       (tester) async {
     final c = await pumpOnSample(tester, size: phone);
     expect(c.feasible.values.every((f) => f.fills), isTrue, reason: 'the Sample box fills every pattern');
     await tester.runAsync(() async {
       final greys = await c.shelf.makeBox();
-      for (final l in [25.0, 50.0, 75.0]) {
-        await c.shelf.addCloth(box: greys, photo: fixtureJpeg, measured: measuredFor(l: l), fabric: 'Cotton', pieces: 12);
+      for (final (l, n) in [(25.0, 8), (50.0, 8), (75.0, 20)]) {
+        await c.shelf.addCloth(box: greys, photo: fixtureJpeg, measured: measuredFor(l: l), fabric: 'Cotton', pieces: n);
       }
       await Future<void>.delayed(const Duration(milliseconds: 50));
       c.openBox(greys);
@@ -253,17 +254,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 2800));
   });
 
-  testWidgets('on a phone the strip scrolls sideways to the last pattern, Heart', (tester) async {
+  testWidgets('on a phone the strip scrolls sideways to the last pattern, Mountain', (tester) async {
     await pumpStudio(tester, size: phone);
-    expect(tester.getRect(tile(LayoutKey.heart)).left, greaterThan(phone.width), reason: 'out of sight at first');
+    expect(layoutKeys.last, LayoutKey.mountain);
+    expect(tester.getRect(tile(LayoutKey.mountain)).left, greaterThan(phone.width), reason: 'out of sight at first');
     final at = tester.getRect(tile(LayoutKey.contrast)).left;
     await tester.drag(strip, const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(tester.getRect(tile(LayoutKey.contrast)).left, lessThan(at - 200), reason: 'a drag left moves the strip');
-    await tester.dragUntilVisible(tile(LayoutKey.heart), strip, const Offset(-300, 0));
+    await tester.dragUntilVisible(tile(LayoutKey.mountain), strip, const Offset(-300, 0));
     await tester.pumpAndSettle();
-    final heart = tester.getRect(tile(LayoutKey.heart));
-    expect(heart.left >= 0 && heart.right <= phone.width, isTrue, reason: '$heart');
+    final mountain = tester.getRect(tile(LayoutKey.mountain));
+    expect(mountain.left >= 0 && mountain.right <= phone.width, isTrue, reason: '$mountain');
   });
 
   group('Show stitches on the Design tab (owner, 20 and 21 Oct)', () {

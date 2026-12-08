@@ -10,6 +10,7 @@ import 'package:kantha_studio/downloads/cloth_images.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kantha_studio/data/database.dart';
 import 'package:kantha_studio/data/shelf.dart';
+import 'package:kantha_studio/solver/layouts.dart';
 import 'package:kantha_studio/studio/shelf_feed.dart';
 import '../support/db.dart';
 import '../support/studio_fixture.dart';
@@ -25,6 +26,29 @@ void main() {
     expect(s.cloth.first.edge, closeTo(0.06, 1e-9));
     expect(s.cloth.last.edge, 0.0);
     expect(s.boxes.single, isA<BoxView>().having((b) => b.number, 'number', 1).having((b) => b.sample, 'sample', false));
+  });
+
+  test('a saved design names its template by name: one on a template the studio no longer has, or never had, is deleted '
+      'from the device; every other opens on its own template', () async {
+    final shelf = Shelf(memoryDb());
+    final box = await shelf.makeBox();
+    final cloth = await shelf.addCloth(box: box, photo: fixtureJpeg, measured: measuredFor(spread: 0), fabric: '', pieces: 35);
+    Future<DesignRow> save(String layout) async => (await shelf.saveDesign(DesignInput(name: layout, layout: layout,
+        mount: 'none', box: box, seed: 1, started: null, firstSolve: null, grid: List.generate(35, (_) => GridCell(cloth.id, 0))))).design;
+    // chain and zigzag moved down the list when the six went (chain was 14th, now 9th): stored by name, they stay chain
+    // and zigzag. heart and boro went; 'kite' was never a template.
+    final kept = [for (final l in ['contrast', 'chain', 'heart', 'zigzag', 'boro', 'mountain', 'kite']) await save(l)];
+    final heart = kept[2];
+    expect(await shelf.savePicture(heart.id, heart.saved, name: 'Heart', png: fixtureJpeg, thumb: fixtureJpeg), isTrue);
+    final s = await shelfNow(shelf);
+    expect({for (final d in s.designs) d.name: d.layout},
+        {'contrast': LayoutKey.contrast, 'chain': LayoutKey.chain, 'zigzag': LayoutKey.zigzag, 'mountain': LayoutKey.mountain});
+    final left = await shelf.watchDesigns().firstWhere((d) => d.length == 4).timeout(const Duration(seconds: 5));
+    expect({for (final d in left) d.layout}, {'contrast', 'chain', 'zigzag', 'mountain'}, reason: 'deleted from storage');
+    expect([for (final p in await shelf.watchPictures().first) (p.name, p.design)], [('Heart', null)],
+        reason: 'its picture stays, as Picture only');
+    expect(await shelf.dropDesignsNotOn({for (final k in layoutKeys) k.name}), 0, reason: 'nothing else goes');
+    expect((await shelf.watchDesigns().first).length, 4);
   });
 
   test("the watched list carries no photo; each cloth's photo is read by its id and the photo's number when it is shown",

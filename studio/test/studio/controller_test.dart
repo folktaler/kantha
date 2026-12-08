@@ -164,7 +164,7 @@ void main() {
     await s.c.save();
     await settle();
     final d = s.c.saved.single;
-    s.c.loadLayout(LayoutKey.heart);
+    s.c.loadLayout(LayoutKey.chain);
     await settle();
     expect(s.c.grid, isNot(grid));
     expect(s.c.openSaved(d), isTrue);
@@ -187,9 +187,9 @@ void main() {
 
   test('a box that cannot fill a template says why, on the template and on the board', () async {
     final s = await studio();
-    final heart = s.c.feasible[LayoutKey.heart]!;
-    if (!heart.fills) {
-      s.c.loadLayout(LayoutKey.heart);
+    final chain = s.c.feasible[LayoutKey.chain]!;
+    if (!chain.fills) {
+      s.c.loadLayout(LayoutKey.chain);
       expect(s.c.note, startsWith('This box cannot fill this layout:'));
     }
     expect(s.c.feasible.length, LayoutKey.values.length);
@@ -197,9 +197,13 @@ void main() {
 
   test('opening a box of her own that cannot fill the template on the board says why there; her new cloth joins the end', () async {
     final s = await studio();
-    s.c.loadLayout(LayoutKey.heart);
+    // Box 1's darkest cloth given a piece for each of Chain's 9 links, so Box 1 fills the chain.
+    final darkest = s.c.cloth.where((x) => x.box == 1).reduce((a, b) => a.lab.l <= b.lab.l ? a : b);
+    await s.shelf.editCloth(darkest.id, fabric: 'Cotton', pieces: 9);
     await settle();
-    expect(s.c.feasible[LayoutKey.heart]!.fills, isTrue, reason: 'Box 1 fills the heart');
+    s.c.loadLayout(LayoutKey.chain);
+    await settle();
+    expect(s.c.feasible[LayoutKey.chain]!.fills, isTrue, reason: 'Box 1 fills the chain');
     final before = s.c.cloth.length;
     final mine = await s.shelf.makeBox();
     await s.shelf.addCloth(box: mine, photo: Uint8List.fromList(List.filled(8, 1)),
@@ -209,7 +213,7 @@ void main() {
     expect(s.c.cloth.length, before + 1);
     expect(s.c.cloth.last.box, mine, reason: 'Box 1 keeps its places; the new cloth goes on the end');
     s.c.openBox(mine);
-    expect(s.c.feasible[LayoutKey.heart]!.fills, isFalse, reason: 'one grey cloth has no red for the heart');
+    expect(s.c.feasible[LayoutKey.chain]!.fills, isFalse, reason: 'one grey cloth of 3 pieces has too few for the chain\'s links');
     expect(s.c.note, startsWith('This box cannot fill this layout:'));
     expect((s.c.warn, s.c.mayEdit, s.c.box), (true, true, mine));
   });
@@ -470,12 +474,12 @@ void main() {
       final box = await s.shelf.makeBox();
       final ids = [for (var i = 0; i < 5; i++) await s.shelf.addPiecesForTest(box, 7)];
       await settle();
-      s.c.loadLayout(LayoutKey.heart);
+      s.c.loadLayout(LayoutKey.chain);
       await settle();
       await s.shelf.editCloth(ids.last, fabric: 'Cotton', pieces: 6);
       await settle();
-      expect(s.c.feasible[LayoutKey.heart]!.fills, isFalse, reason: 'this box cannot fill the heart');
-      expect((s.c.starting, s.c.layout, s.c.note, s.c.warn), (true, LayoutKey.heart, '', false));
+      expect(s.c.feasible[LayoutKey.chain]!.fills, isFalse, reason: 'this box cannot fill the chain');
+      expect((s.c.starting, s.c.layout, s.c.note, s.c.warn), (true, LayoutKey.chain, '', false));
     });
 
     test('a saved design open when the box drops: filled again, the fresh board has the template\'s name, unsaved', () async {
@@ -539,13 +543,13 @@ void main() {
         await s.shelf.addPiecesForTest(box, 7);
       }
       await settle();
-      s.c.loadLayout(LayoutKey.heart);
+      s.c.loadLayout(LayoutKey.chain);
       await settle();
       await s.shelf.addPiecesForTest(box, 7);
       await settle();
-      expect(s.c.feasible[LayoutKey.heart]!.fills, isFalse, reason: 'this box cannot fill the heart');
-      expect((s.c.starting, s.c.layout, s.c.note, s.c.warn), (true, LayoutKey.heart, '', false));
-      // Once the box fills, the note says why the heart cannot be made, as before (the test's solver then
+      expect(s.c.feasible[LayoutKey.chain]!.fills, isFalse, reason: 'this box cannot fill the chain');
+      expect((s.c.starting, s.c.layout, s.c.note, s.c.warn), (true, LayoutKey.chain, '', false));
+      // Once the box fills, the note says why the chain cannot be made, as before (the test's solver then
       // answers at once and its arrangement replaces the note, so what the screen was told is read).
       final told = <String>[];
       s.c.addListener(() => told.add(s.c.note));
@@ -553,8 +557,8 @@ void main() {
         await s.shelf.addPiecesForTest(box, 7);
       }
       await settle();
-      expect((s.c.starting, s.c.layout), (false, LayoutKey.heart));
-      expect(s.c.feasible[LayoutKey.heart]!.fills, isFalse);
+      expect((s.c.starting, s.c.layout), (false, LayoutKey.chain));
+      expect(s.c.feasible[LayoutKey.chain]!.fills, isFalse);
       expect(told, contains(startsWith('This box cannot fill this layout:')));
     });
 
@@ -569,7 +573,7 @@ void main() {
       await s.shelf.addPiecesForTest(one, 7);
       final two = await s.shelf.makeBox();
       await settle();
-      s.c.loadLayout(LayoutKey.heart);
+      s.c.loadLayout(LayoutKey.chain);
       await settle();
       expect((s.c.starting, s.c.note, s.c.warn), (true, '', false));
       s.c.openBox(two);
@@ -579,7 +583,7 @@ void main() {
       await from.addPiecesForTest(await from.makeBox(), 20);
       await s.c.importFile(await exportBackup(from.db, testSideDb));
       await settle();
-      expect((s.c.starting, s.c.layout, s.c.note, s.c.warn), (true, LayoutKey.heart, '', false));
+      expect((s.c.starting, s.c.layout, s.c.note, s.c.warn), (true, LayoutKey.chain, '', false));
     });
   });
 

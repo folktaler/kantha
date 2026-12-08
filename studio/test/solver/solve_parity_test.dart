@@ -88,11 +88,10 @@ void main() {
   // its hue targets from hue itself, on this platform.
   group('with the recorded colour tables the solver deals every recorded arrangement', () {
     final n = pool.lab.length;
-    final de = Float64List(n * n), dc = Float64List(n * n);
+    final de = Float64List(n * n);
     for (final e in recorded['cam16'] as List) {
       final k = (e['p'] as int) * n + (e['q'] as int);
       de[k] = d(e['de']);
-      dc[k] = d(e['dc']);
     }
     final hue = ds(recorded['cam16Hue']);
     for (final c in recorded['cases'] as List) {
@@ -106,7 +105,7 @@ void main() {
             final key = LayoutKey.values.byName(run['layout'] as String);
             final m = modelFor(key, input);
             final p = prepare(m.pool);
-            final prep = Prepared(p.n, de, p.dl, dc, p.l, p.vw, p.busy, hue, p.grain, p.coherence);
+            final prep = Prepared(p.n, de, p.dl, p.l, p.vw, p.busy, hue, p.grain, p.coherence);
             final got = solve(m.obj, prep, input.stock, input.members, SolveOptions(seed: s['seed'] as int))!;
             expect(got.grid, ints(s['grid']), reason: 'grid');
             expect((got.total - d(s['total'])).abs(), lessThanOrEqualTo(1e-9), reason: 'total');

@@ -196,8 +196,9 @@ void main() {
     expect(couldNot, isNotEmpty);
     solver.hold = true;
     c.loadLayout(layoutKeys.firstWhere((k) => k != c.layout && c.feasible[k]!.fills));
+    // 9 pieces of each: a dark enough cloth with a piece for each of Chain's 9 links.
     for (var i = 0; i < 4; i++) {
-      await s.shelf.addPiecesForTest(two, 7);
+      await s.shelf.addPiecesForTest(two, 9);
     }
     List<LayoutKey> nowFill() => [for (final k in couldNot) if (c.feasible[k]!.fills) k];
     for (var i = 0; i < 20 && nowFill().isEmpty; i++) {

@@ -41,7 +41,7 @@ const double minSomersD = 0.5;
    choice with no published source. */
 const double separationShare = 0.5;
 
-/* Chess and Mixed: the median seam's lightness gap, at least the objective's lTarget, 25 L*. A design choice with no
+/* Chess: the median seam's lightness gap, at least the objective's lTarget, 25 L*. A design choice with no
    published source (about a quarter of the L* scale). */
 const double seamL = 25;
 
@@ -49,24 +49,8 @@ const double seamL = 25;
    light-on-odd| / seams at least this. A true chessboard is 1; a random board is near 0. A design choice. */
 const double checkerConsistency = 0.8;
 
-/* Blocks: the share of squares whose cloth is nearer (CAM16-UCS a′b′) to its own block's colour than to any other
-   block's. Diamond: the share of each ring's squares that are one colour family. A design choice. */
-const double blockShare = 0.7;
-
-/* "That colour": within this CAM16-UCS a′b′ distance (ΔE′, lightness left out). 19.4 keeps, over the 90 cloths of the
-   Sample box, the tuning pool and the 47 factory cloths (4,005 pairs), the same share of pairs "the same colour"
-   (44.3%) as the CIEDE2000 hue-and-chroma distance of 20 it replaces; that 20 had no published source either. */
-const double sameColour = 19.4;
-
-/* Heart: at least [heartShare] of the heart's squares that colour, at most [groundShare] of the ground's, and the
-   ground lighter than the heart on average by at least [seamL]. Design choices. */
-const double heartShare = 0.8, groundShare = 0.2;
-
 /* The no-same-neighbour rule applies when the box holds at least this many cloths. */
 const int apartFrom = 6;
-
-/* Ripple needs some spread of busy cloth to rank: at least this many distinct edge values among the box's cloth. */
-const int rippleKinds = 3;
 
 /* Spectrum ranks only coloured squares (CAM16 chroma ≥ minChroma, 11.5, a design choice); fewer than this and the
    box cannot make it. */
@@ -120,31 +104,6 @@ double maxSomersD(List<double> x, Map<double, int> piecesByValue) {
   return 1 - math.max(0, forced - xTied) / untied;
 }
 
-/* Spearman's ρ with average ranks for ties, for comparing two target maps (Diamond against Centre). */
-List<double> ranks(List<double> x) {
-  final idx = [for (var i = 0; i < x.length; i++) i]..sort((a, b) => x[a].compareTo(x[b]));
-  final r = List<double>.filled(x.length, 0);
-  var i = 0;
-  while (i < idx.length) {
-    var j = i;
-    while (j + 1 < idx.length && x[idx[j + 1]] == x[idx[i]]) { j++; }
-    final avg = (i + j) / 2 + 1;
-    for (var k = i; k <= j; k++) { r[idx[k]] = avg; }
-    i = j + 1;
-  }
-  return r;
-}
-
-double pearson(List<double> x, List<double> y) {
-  final n = x.length;
-  final mx = x.reduce((a, b) => a + b) / n, my = y.reduce((a, b) => a + b) / n;
-  var sxy = 0.0, sxx = 0.0, syy = 0.0;
-  for (var i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += (x[i] - mx) * (x[i] - mx); syy += (y[i] - my) * (y[i] - my); }
-  return sxx == 0 || syy == 0 ? double.nan : sxy / math.sqrt(sxx * syy);
-}
-
-double spearman(List<double> x, List<double> y) => x.length < 3 ? double.nan : pearson(ranks(x), ranks(y));
-
 /* The Wilson score interval for k successes in n (Brown, Cai and DasGupta 2001), at 95% (z = 1.96). */
 ({double lo, double hi}) wilson(int k, int n, [double z = 1.96]) {
   if (n == 0) return (lo: double.nan, hi: double.nan);
@@ -178,8 +137,6 @@ double checkCut(List<double> hues) {
   return at >= 360 ? at - 360 : at;
 }
 double onCheckLine(double h, double cut) => h > cut ? h - 360 : h;
-
-double ab(Lab p, Lab q) => chromaUcs(ucsOf(p), ucsOf(q));
 
 // ---- Bounds from the box's own pieces. ----
 
@@ -238,9 +195,8 @@ enum Outcome { pass, fail, cannot }
    pattern asks for when it is met in full, fixed by the rule, never what a box's pieces can reach (owner, 10 November
    2026). For a quantity that must stay under its bar, perfect is below the bar; where perfect equals the bar the
    quantity is met or not. The aims: Somers' d 1; separation the whole light-to-dark gap the target asks for (the bar
-   is [separationShare] of it); the median seam and the ground lighter than the heart 2 × [seamL], 50 L*, a design
-   choice with no published source; every share that should be whole 1 (checker, own block, heart its colour, ring one
-   family); the ground's share of the heart's colour 0. For a caller grading how far a board clears its bar; no
+   is [separationShare] of it); the median seam 2 × [seamL], 50 L*, a design choice with no published source; the
+   checker 1. For a caller grading how far a board clears its bar; no
    outcome depends on it. */
 typedef Term = ({String name, double value, double bar, double perfect});
 
@@ -318,10 +274,10 @@ Verdict lightnessRule(Compiled m, List<int> grid, List<int> stock, List<int> mem
   ]);
 }
 
-/* Chess and Mixed. The bound: a seam reaches [seamL] only between two pieces that far apart in lightness, so a square
+/* Chess. The bound: a seam reaches [seamL] only between two pieces that far apart in lightness, so a square
    whose cloth has no such partner in the box spoils every seam it touches, at least one each; if those squares must
    be more than half the seams, the median cannot reach it. */
-Verdict _seamRule(Compiled m, List<int> grid, List<int> stock, List<int> members, {required bool chess}) {
+Verdict _seamRule(Compiled m, List<int> grid, List<int> stock, List<int> members) {
   final l = m.pool.lightness, cols = m.obj.cols, pairs = m.obj.pairs;
   final partnered = [for (final i in members) if (stock[i] > 0 && members.any((j) => stock[j] > 0 && (l[i] - l[j]).abs() >= seamL)) i];
   final open = partnered.fold(0, (a, i) => a + stock[i]);
@@ -352,10 +308,10 @@ Verdict _seamRule(Compiled m, List<int> grid, List<int> stock, List<int> members
   }
   final median = _median(gaps), checker = (pos - neg).abs() / pairs.length;
   final detail = 'median seam ${median.toStringAsFixed(1)} (needs ${seamL.round()}), checker ${checker.toStringAsFixed(2)}';
-  final ok = median >= seamL && (!chess || checker >= checkerConsistency);
-  return Verdict(ok ? Outcome.pass : Outcome.fail, chess ? checker : median, detail, [
+  final ok = median >= seamL && checker >= checkerConsistency;
+  return Verdict(ok ? Outcome.pass : Outcome.fail, checker, detail, [
     (name: 'median seam', value: median, bar: seamL, perfect: 2 * seamL),
-    if (chess) (name: 'checker', value: checker, bar: checkerConsistency, perfect: 1),
+    (name: 'checker', value: checker, bar: checkerConsistency, perfect: 1),
   ]);
 }
 
@@ -377,62 +333,6 @@ Verdict _spectrum(Compiled m, List<int> grid, List<int> stock, List<int> members
   final d = somersD([for (final i in idx) -onCheckLine(hues[grid[i]]!, cut)], [for (final i in idx) (i % cols).toDouble()]);
   return Verdict(d >= minSomersD ? Outcome.pass : Outcome.fail, d, 'd ${d.toStringAsFixed(2)} over ${idx.length} coloured squares',
       [(name: 'd', value: d, bar: minSomersD, perfect: 1)]);
-}
-
-/* Blocks. The bound: each block can hold at most as many squares nearest its colour as there are pieces nearest it. */
-Verdict _blocks(Compiled m, List<int> grid, List<int> stock, List<int> members) {
-  final t = m.obj.targetColour!, lab = m.pool.lab;
-  final targets = t.toSet().toList();
-  bool nearest(int f, int q) { final own = ab(lab[f], lab[q]); return targets.every((o) => o == q || own <= ab(lab[f], lab[o])); }
-  var reach = 0;
-  for (final q in targets) {
-    final squares = [for (final v in t) if (v == q) v].length;
-    reach += math.min(squares, members.where((f) => nearest(f, q)).fold(0, (a, f) => a + stock[f]));
-  }
-  if (reach / grid.length < blockShare) return _cannot('at most ${(100 * reach / grid.length).round()}% from its pieces');
-  var near = 0;
-  for (var i = 0; i < grid.length; i++) { if (nearest(grid[i], t[i])) near++; }
-  final share = near / grid.length;
-  return Verdict(share >= blockShare ? Outcome.pass : Outcome.fail, share, '${(100 * share).round()}% nearest their own block’s colour',
-      [(name: 'own block', value: share, bar: blockShare, perfect: 1)]);
-}
-
-/* Heart. The bounds: enough pieces of the heart's colour for the heart, enough of other colours for the ground, and
-   the ground's lightest pieces against the heart's darkest at least [seamL] apart. */
-Verdict _heart(Compiled m, List<int> grid, List<int> stock, List<int> members, BoardSize g) {
-  final zones = layouts[LayoutKey.heart]!.zonesOn(g), anchor = m.anchors[1]!, lab = m.pool.lab, l = m.pool.lightness;
-  final heart = [for (var i = 0; i < grid.length; i++) if (zones[i] == 1) i];
-  final ground = [for (var i = 0; i < grid.length; i++) if (zones[i] != 1) i];
-  bool near(int f) => ab(lab[f], lab[anchor]) <= sameColour;
-  final nearPieces = members.where(near).fold(0, (a, f) => a + stock[f]);
-  final farPieces = members.where((f) => !near(f)).fold(0, (a, f) => a + stock[f]);
-  if (nearPieces < (heartShare * heart.length).ceil()) return _cannot('$nearPieces pieces of the heart’s colour for ${heart.length} squares');
-  if (farPieces < ((1 - groundShare) * ground.length).ceil()) return _cannot('$farPieces pieces of other colours for ${ground.length} squares');
-  final pieces = [for (final i in piecesOf(stock, members)) l[i]]..sort();
-  final can = _mean(pieces.sublist(pieces.length - ground.length)) - _mean(pieces.sublist(0, heart.length));
-  if (can < seamL) return _cannot('at most ${can.toStringAsFixed(1)} L* between ground and heart');
-  // The same, with the heart's share of its colour and the ground's share of others, each cloth at most an
-  // independent set of its zone where the no-same-neighbour rule applies.
-  final apart = members.length >= apartFrom;
-  final heartLeast = extremeMean(l, stock, members, heart.length, darkest: true, need: (heartShare * heart.length).ceil(),
-      first: near, cap: apart ? apartCap(heart, m.obj) : null);
-  final groundMost = extremeMean(l, stock, members, ground.length, darkest: false,
-      need: ((1 - groundShare) * ground.length).ceil(), first: (f) => !near(f), cap: apart ? apartCap(ground, m.obj) : null);
-  if (heartLeast == null || groundMost == null) return _cannot('its pieces cannot fill the heart and the ground with no cloth beside itself');
-  if (groundMost - heartLeast < seamL) {
-    return _cannot('at most ${(groundMost - heartLeast).toStringAsFixed(1)} L* between ground and heart with the colours '
-        'and no cloth beside itself');
-  }
-  final inHeart = heart.where((i) => near(grid[i])).length / heart.length;
-  final inGround = ground.isEmpty ? 0.0 : ground.where((i) => near(grid[i])).length / ground.length;
-  final contrast = _mean(ground.map((i) => l[grid[i]])) - _mean(heart.map((i) => l[grid[i]]));
-  final ok = inHeart >= heartShare && inGround <= groundShare && contrast >= seamL;
-  return Verdict(ok ? Outcome.pass : Outcome.fail, inHeart, 'heart ${(100 * inHeart).round()}% its colour, ground '
-      '${(100 * inGround).round()}%, ground lighter by ${contrast.toStringAsFixed(1)} (needs ${seamL.round()})', [
-    (name: 'heart its colour', value: inHeart, bar: heartShare, perfect: 1),
-    (name: 'ground its colour', value: inGround, bar: groundShare, perfect: 0),
-    (name: 'ground lighter', value: contrast, bar: seamL, perfect: 2 * seamL),
-  ]);
 }
 
 /* The Single Irish Chain's links: the squares its own target makes darkest. Every one of them one cloth (owner,
@@ -466,50 +366,11 @@ Verdict _chain(Compiled m, List<int> grid, List<int> stock, List<int> members, B
   return Verdict(v.passes && kinds == 1 ? Outcome.pass : Outcome.fail, v.stat, '${v.detail}, links of $kinds cloth', v.terms);
 }
 
-/* Diamond as Sunshine and Shadow (owner, 1 November 2026): each ring one colour family, dark, middle and light outward,
-   each family one colour at one lightness (grouped by CAM16-UCS ΔE′, J′a′b′). A ring is one family when at least
-   [blockShare] of its squares are nearer (ΔE′) to its own family's colour than to any other family's; every ring
-   must be. The lightness order is [lightnessRule]'s. A Diamond with no family per ring (before 1 November 2026) fails. The
-   bound: as Blocks', over the rings. */
-Verdict _diamond(Compiled m, List<int> grid, List<int> stock, List<int> members, BoardSize g) {
-  final t = m.obj.targetColour, lab = m.pool.lab;
-  final v = lightnessRule(m, grid, stock, members, apart: members.length >= apartFrom);
-  if (v.outcome == Outcome.cannot) return v;
-  if (t == null) return Verdict(Outcome.fail, 0, '${v.detail}, no colour family per ring', v.terms);
-  final targets = t.toSet().toList();
-  double de(int p, int q) => deUcs(ucsOf(lab[p]), ucsOf(lab[q]));
-  bool nearest(int f, int q) { final own = de(f, q); return targets.every((o) => o == q || own <= de(f, o)); }
-  final cr = (g.rows - 1) / 2, cc = (g.cols - 1) / 2;
-  int ringOf(int i) => (i ~/ g.cols - cr).abs().floor() + (i % g.cols - cc).abs().floor();
-  final rings = <int, List<int>>{};
-  for (var i = 0; i < grid.length; i++) { (rings[ringOf(i)] ??= []).add(i); }
-  for (final q in targets) {
-    final squares = [for (final x in t) if (x == q) x].length;
-    final have = members.where((f) => nearest(f, q)).fold(0, (a, f) => a + stock[f]);
-    if (have < blockShare * squares) return _cannot('$have pieces nearest a family that rings of $squares squares need');
-  }
-  var worst = 1.0;
-  for (final ring in rings.values) {
-    worst = [worst, ring.where((i) => nearest(grid[i], t[i])).length / ring.length].reduce((a, b) => a < b ? a : b);
-  }
-  final ok = v.passes && worst >= blockShare;
-  return Verdict(ok ? Outcome.pass : Outcome.fail, worst, '${v.detail}, least one-family ring ${(100 * worst).round()}%',
-      [...v.terms, (name: 'ring one family', value: worst, bar: blockShare, perfect: 1)]);
-}
-
 Verdict ruleFor(LayoutKey key, Compiled m, List<int> grid, List<int> stock, List<int> members, BoardSize g) {
   switch (key) {
-    case LayoutKey.contrast: return _seamRule(m, grid, stock, members, chess: true);
-    case LayoutKey.boro: return _seamRule(m, grid, stock, members, chess: false);
+    case LayoutKey.contrast: return _seamRule(m, grid, stock, members);
     case LayoutKey.spectrum: return _spectrum(m, grid, stock, members);
-    case LayoutKey.blocks: return _blocks(m, grid, stock, members);
-    case LayoutKey.heart: return _heart(m, grid, stock, members, g);
     case LayoutKey.chain: return _chain(m, grid, stock, members, g);
-    case LayoutKey.diamond: return _diamond(m, grid, stock, members, g);
-    case LayoutKey.medallionPrint:
-      final kinds = {for (final i in members) m.pool.lightness[i]}.length;
-      if (kinds < rippleKinds) return _cannot('$kinds kinds of busy');
-      return lightnessRule(m, grid, stock, members, apart: members.length >= apartFrom);
     default: return lightnessRule(m, grid, stock, members, apart: members.length >= apartFrom);
   }
 }
@@ -544,34 +405,15 @@ List<int> _deal(List<double> target, List<int> chosen) {
 
 /* The sorted baseline: no search. A lightness pattern takes n pieces spread evenly over the box's lightness and deals
    them in its target's order (lightest piece to the lightest target); Spectrum does the same with the solver's own hue
-   targets on a CAM16 hue line; Blocks gives each square, block by block, the piece left that is nearest its block's
-   colour; Heart gives the heart the pieces nearest its colour and the ground the lightest of the rest. Mixed has no
-   order to follow and no sorted baseline (null). */
+   targets on a CAM16 hue line. */
 List<int>? sortedGrid(LayoutKey key, Compiled m, List<int> stock, List<int> members) {
   final n = m.obj.rows * m.obj.cols, pieces = piecesOf(stock, members), lab = m.pool.lab, l = m.pool.lightness;
   if (pieces.length < n) return null;
   switch (key) {
-    case LayoutKey.boro:
-      return null;
     case LayoutKey.spectrum:
       final cut = purpleCut([for (final f in members) if (coloured(lab[f])) ucsOf(lab[f]).hue]);
       double line(int f) => !coloured(lab[f]) ? 1e9 : hueOnLine(ucsOf(lab[f]).hue, cut);
       return _deal(m.obj.targetHue!, _spread(pieces, line, n));
-    case LayoutKey.blocks:
-      final t = m.obj.targetColour!, left = List.of(pieces), grid = List<int>.filled(n, -1);
-      for (var i = 0; i < n; i++) {
-        left.sort((a, b) => ab(lab[a], lab[t[i]]).compareTo(ab(lab[b], lab[t[i]])));
-        grid[i] = left.removeAt(0);
-      }
-      return grid;
-    case LayoutKey.heart:
-      final anchor = m.anchors[1]!, zones = layouts[LayoutKey.heart]!.zonesOn((rows: m.obj.rows, cols: m.obj.cols));
-      final left = List.of(pieces)..sort((a, b) => ab(lab[a], lab[anchor]).compareTo(ab(lab[b], lab[anchor])));
-      final grid = List<int>.filled(n, -1);
-      for (var i = 0; i < n; i++) { if (zones[i] == 1) grid[i] = left.removeAt(0); }
-      left.sort((a, b) => l[b].compareTo(l[a]));
-      for (var i = 0; i < n; i++) { if (zones[i] != 1) grid[i] = left.removeAt(0); }
-      return grid;
     default:
       return _deal(m.obj.targetL!, _spread(pieces, (f) => l[f], n));
   }
