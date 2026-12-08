@@ -378,13 +378,13 @@ abstract class L {
   /// No description provided for @canvasLayoutsMountainName.
   ///
   /// In en, this message translates to:
-  /// **'A dark mountain rising to a peak, under a light sky.'**
+  /// **'Mountain'**
   String get canvasLayoutsMountainName;
 
   /// No description provided for @canvasNotFillableFewPieces.
   ///
   /// In en, this message translates to:
-  /// **'this box has too few pieces near that colour to fill the shape'**
+  /// **'this box has no pieces yet'**
   String get canvasNotFillableFewPieces;
 
   /// No description provided for @canvasNotFillableNoChainCloth.

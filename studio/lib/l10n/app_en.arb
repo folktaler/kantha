@@ -111,8 +111,8 @@
   "canvasLayoutsChainTitle": "Chain",
   "canvasLayoutsChainName": "Dark chains on the diagonals, over a light ground.",
   "canvasLayoutsMountainTitle": "Mountain",
-  "canvasLayoutsMountainName": "A dark mountain rising to a peak, under a light sky.",
-  "canvasNotFillableFewPieces": "this box has too few pieces near that colour to fill the shape",
+  "canvasLayoutsMountainName": "Mountain",
+  "canvasNotFillableFewPieces": "this box has no pieces yet",
   "canvasNotFillableNoChainCloth": "this box has no dark cloth with enough pieces for every link",
   "canvasLayoutCannot": "{title} — {why}",
   "@canvasLayoutCannot": {

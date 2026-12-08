@@ -8,7 +8,6 @@ import '../data/box_view.dart';
 import '../data/database.dart';
 import '../data/numbers.dart' show busyOf, edgeOf;
 import '../data/shelf.dart';
-import '../platform/report.dart';
 import '../solver/geometry.dart';
 import '../solver/hue.dart';
 import '../solver/layouts.dart';
@@ -150,12 +149,16 @@ class DesignView {
   DesignView copyWithRot(List<int> r) => DesignView(id: id, name: name, layout: layout, mount: mount, box: box, seed: seed,
       started: started, firstSolve: firstSolve, grid: grid, rot: r, saved: saved, cols: cols);
 
-  static DesignView of(DesignRow r) {
+  /* The row as a design on its template; null when the studio has no template of that name (one removed, or one from
+     a newer studio's backup): such a row is never shown, and kept as it is. */
+  static DesignView? known(DesignRow r) => switch (layoutNamed(r.layout)) { final l? => of(r, l), null => null };
+
+  /* The row as a design on `layout`, the template it names. */
+  static DesignView of(DesignRow r, LayoutKey layout) {
     final cells = (jsonDecode(r.grid) as List).cast<Map<String, dynamic>>();
     return DesignView(
       id: r.id, name: r.name,
-      // Only a design on a template the studio has reaches here (_onKnownLayouts).
-      layout: layoutNamed(r.layout)!,
+      layout: layout,
       // Every design opens on the plain panel, one saved on a frame or a tote too: Mount left the studio (his pick,
       // 8 November 2026). The board, Save photo and Share draw the panel alone. The thumbnail My designs shows was
       // drawn when the design was saved, so one saved on a frame or a tote shows it there until it is saved again.
@@ -201,7 +204,7 @@ Stream<ShelfState> shelfFeed(Shelf shelf) {
       subs
         ..add(shelf.watchBoxes().listen((b) { boxes = b; emit(); }, onError: out.addError))
         ..add(shelf.watchCloth().listen((c) { cloth = c; emit(); }, onError: out.addError))
-        ..add(shelf.watchDesigns().listen((d) { designs = _onKnownLayouts(shelf, d); emit(); }, onError: out.addError))
+        ..add(shelf.watchDesigns().listen((d) { designs = d; emit(); }, onError: out.addError))
         ..add(shelf.watchPictures().listen((p) { pictures = p; emit(); }, onError: out.addError));
     },
     onCancel: () async { for (final s in subs) { await s.cancel(); } },
@@ -212,27 +215,15 @@ Stream<ShelfState> shelfFeed(Shelf shelf) {
 /* What the shelf holds now, read once. */
 Future<ShelfState> shelfNow(Shelf shelf) async {
   final boxes = await shelf.watchBoxes().first, cloth = await shelf.watchCloth().first;
-  final designs = _onKnownLayouts(shelf, await shelf.watchDesigns().first);
+  final designs = await shelf.watchDesigns().first;
   final pictures = await shelf.watchPictures().first;
   return _stateOf(shelf, boxes, cloth, designs, pictures);
-}
-
-/* The designs on a template the studio has. One on any other (Border, Mixed, Ripple, Diamond, Heart and Blocks went
-   on 8 December 2026) is never shown, and is deleted from the device; the designs change, and the feed reads them
-   again. */
-List<DesignRow> _onKnownLayouts(Shelf shelf, List<DesignRow> rows) {
-  final known = [for (final r in rows) if (layoutNamed(r.layout) != null) r];
-  if (known.length < rows.length) {
-    unawaited(shelf.dropDesignsNotOn({for (final k in layoutKeys) k.name}).then<void>((_) {}, onError: (Object e, StackTrace st) =>
-        reportError(e, st, 'while deleting the designs on a template the studio no longer has')));
-  }
-  return known;
 }
 
 ShelfState _stateOf(Shelf shelf, List<BoxRow> boxes, List<ClothFacts> cloth, List<DesignRow> designs,
         List<PictureFacts> pictures) =>
     ShelfState([for (final c in cloth) _fromRow(shelf, c)], [for (final b in boxes) _boxView(b)],
-        designs.map(DesignView.of).toList(), [for (final p in pictures) _pictureView(shelf, p)]);
+        [for (final d in designs) ?DesignView.known(d)], [for (final p in pictures) _pictureView(shelf, p)]);
 
 /* The restock: a cloth keeps its place, so a design's squares still point
    at the same cloth. A new one goes on the end; one that has gone keeps its place

@@ -14,6 +14,7 @@ import 'platform/fonts.dart';
 import 'platform/links.dart' as links;
 import 'platform/loading.dart' as loading;
 import 'platform/solver_runner.dart';
+import 'solver/layouts.dart' show removedLayouts;
 import 'studio/controller.dart';
 import 'studio/phone/backup_sheet.dart';
 import 'studio/phone/boxes_sheet.dart';
@@ -124,6 +125,11 @@ class _KanthaAppState extends State<KanthaApp> with WidgetsBindingObserver {
       await widget.shelf.db.addMissingColumns();
     } catch (e, st) {
       reportError(e, st, 'while the studio checked its tables');
+    }
+    try {
+      await widget.shelf.dropDesignsOn(removedLayouts);
+    } catch (e, st) {
+      reportError(e, st, 'while the designs on a removed template were deleted');
     }
     try {
       await ensureSampleBox(widget.shelf);

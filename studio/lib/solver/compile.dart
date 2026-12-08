@@ -35,6 +35,8 @@ class ObjectiveInput {
   const ObjectiveInput({required this.pool, required this.edge, required this.members, required this.mount,
       required this.stock, this.size, this.lightnessWeight, this.seamOverride});
   final Pool pool;
+  // Kept on purpose, with Compiled.anchors and Objective.boundary, though no template here scores them now: other
+  // projects read them.
   final List<double?> edge;
   final List<int> members;
   final Mount mount;

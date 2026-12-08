@@ -69,11 +69,11 @@
       },
       "mountain": {
         "title": "Mountain",
-        "name": "A dark mountain rising to a peak, under a light sky."
+        "name": "Mountain"
       }
     },
     "notFillable": {
-      "fewPieces": "this box has too few pieces near that colour to fill the shape",
+      "fewPieces": "this box has no pieces yet",
       "noChainCloth": "this box has no dark cloth with enough pieces for every link"
     },
     "layoutCannot": "{title} — {why}",

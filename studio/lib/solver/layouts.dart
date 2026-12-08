@@ -13,6 +13,10 @@ const layoutKeys = LayoutKey.values;
    and Blocks went on 8 December 2026) or never had. */
 LayoutKey? layoutNamed(String name) => LayoutKey.values.asNameMap()[name];
 
+/* The names of those six, as a saved design stores them: a design on one of them is deleted, with its picture (owner,
+   8 December 2026). A design naming any other template the studio lacks is only not shown. */
+const removedLayouts = {'framed', 'boro', 'blocks', 'medallionPrint', 'heart', 'diamond'};
+
 final Uint8List _plain = Uint8List(cells);
 
 final Map<LayoutKey, LayoutSpec> layouts = {

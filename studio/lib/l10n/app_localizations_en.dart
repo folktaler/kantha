@@ -177,12 +177,10 @@ class LEn extends L {
   String get canvasLayoutsMountainTitle => 'Mountain';
 
   @override
-  String get canvasLayoutsMountainName =>
-      'A dark mountain rising to a peak, under a light sky.';
+  String get canvasLayoutsMountainName => 'Mountain';
 
   @override
-  String get canvasNotFillableFewPieces =>
-      'this box has too few pieces near that colour to fill the shape';
+  String get canvasNotFillableFewPieces => 'this box has no pieces yet';
 
   @override
   String get canvasNotFillableNoChainCloth =>
