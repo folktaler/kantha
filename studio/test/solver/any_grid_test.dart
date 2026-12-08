@@ -20,25 +20,8 @@ void main() {
     }
   });
 
-  test('Blocks stretches: each square takes the zone of the Level 1 square under its centre', () {
-    expect(drawn(LayoutKey.blocks, (rows: 3, cols: 3)), '001/222/222');
-    expect(drawn(LayoutKey.blocks, (rows: 14, cols: 10)),
-        '0000001111/0000001111/0000001111/0000001111/0000001111/0000001111/'
-        '2222222222/2222222222/2222222222/2222222222/2222222222/2222222222/2222222222/2222222222');
+  test('a plain template stretches to fill any board: every square one zone', () {
     expect(drawn(LayoutKey.contrast, (rows: 4, cols: 6)), '000000/000000/000000/000000');
-  });
-
-  test('Heart keeps its shape (owner, 31 Oct 2026): scaled the same both ways, centred, the rest plain ground', () {
-    expect(drawn(LayoutKey.heart, (rows: 3, cols: 3)), '000/111/010');
-    // 7 rows of 5 at 12/7 a square: 8.6 columns wide, centred, so the two columns at each side are ground.
-    final wide = drawn(LayoutKey.heart, (rows: 12, cols: 12)).split('/');
-    expect(wide.every((r) => r.startsWith('00') && r.endsWith('00')), isTrue, reason: wide.join('/'));
-    expect(wide.join().contains('1'), isTrue);
-    // A board twice as wide as tall: the heart is no wider than it is tall would make it.
-    final flat = drawn(LayoutKey.heart, (rows: 5, cols: 12)).split('/');
-    final used = [for (var c = 0; c < 12; c++) if (flat.any((r) => r[c] == '1')) c];
-    expect(used.length, lessThanOrEqualTo(4), reason: flat.join('/'));
-    expect(used.first + used.last, 11, reason: 'centred: ${flat.join('/')}');
   });
 
   test('a board under 2 squares a side is refused', () {

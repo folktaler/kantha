@@ -19,14 +19,9 @@ const _sizes = [(rows: 7, cols: 5), (rows: 3, cols: 12), (rows: 12, cols: 3), (r
    listed must pass. Keyed '<pattern> <box> <rows>x<cols>'; the comment is what the rule measured then. */
 const Map<String, Outcome> _known = {
   // The Sample box of 2 November 2026 (Purple 34, Turmeric 31, White 40, the rest 12; 189 pieces) has too few pieces
-  // for a 12 x 12 Heart, Chain or Diamond. The tuning pool has no dark cloth with a piece for every 12 x 12 link.
-  'heart Sample 12x12': Outcome.cannot, // fewPieces
+  // for a 12 x 12 Chain. The tuning pool has no dark cloth with a piece for every 12 x 12 link.
   'chain Sample 12x12': Outcome.cannot, // noChainCloth
   'chain Tuning pool 12x12': Outcome.cannot, // noChainCloth
-  'diamond Sample 12x12': Outcome.cannot, // noRingFamily
-  // Accepted for now by the owner, 2 November 2026: Diamond on the Sample box falls short, the least one-family ring
-  // 67% (seeds 1 to 6 alike).
-  'diamond Sample 8x8': Outcome.fail,
 };
 
 /* The most same-cloth neighbours accepted on a case that passes, for now, by the owner (2 November 2026); a case not
@@ -60,27 +55,45 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 3)));
   }
 
-  test('Heart keeps its rule at 12 wide and 10 tall from the Sample box (owner, 2 November 2026: "Add Turmeric")', () {
-    for (final seed in [1, 2, 3]) {
-      final c = runCase(LayoutKey.heart, sampleBox(), (rows: 10, cols: 12), seed);
-      expect(c.outcome, Outcome.pass, reason: 'seed $seed: ${c.fills ? c.solved!.rule.detail : c.why}');
-      expect(c.solved!.repeats, 0, reason: 'seed $seed: same-cloth neighbours');
-    }
-  });
-
-  test('Diamond is not Centre: their target maps disagree on boards with three rings or more', () {
-    for (final g in [(rows: 7, cols: 5), (rows: 8, cols: 8), (rows: 12, cols: 12), (rows: 3, cols: 12)]) {
-      final rho = spearman(targetMap(LayoutKey.medallion, g).toList(), targetMap(LayoutKey.diamond, g).toList());
-      expect(rho.abs(), lessThan(0.7), reason: '${g.rows} × ${g.cols}: ρ $rho');
-    }
-  });
-
   test('the Single Irish Chain: diagonal chains six squares apart, crossing as a five-square X at the middle', () {
     final t = targetMap(LayoutKey.chain, (rows: 7, cols: 7));
     String row(int r) => [for (var c = 0; c < 7; c++) t[r * 7 + c] == 0 ? 'X' : '.'].join();
     expect([for (var r = 0; r < 7; r++) row(r)], ['X.....X', '.X...X.', '..X.X..', '...X...', '..X.X..', '.X...X.', 'X.....X']);
     final big = targetMap(LayoutKey.chain, level1);
     expect(big.where((v) => v == 0).length, 9, reason: 'the start board has 9 links');
+  });
+
+  test('Mountain: one peak at Chain\'s middle crossing, everything on or under its two falling diagonals, sky above', () {
+    String drawn(BoardSize g) {
+      final t = targetMap(LayoutKey.mountain, g);
+      return [for (var r = 0; r < g.rows; r++) [for (var c = 0; c < g.cols; c++) t[r * g.cols + c] == 1 ? '.' : '#'].join()].join('/');
+    }
+    // The start board, 7 rows of 5: the peak on the middle square, Chain's crossing (row 3, column 2).
+    expect(drawn(level1), '...../...../...../..#../.###./#####/#####');
+    final chain = targetMap(LayoutKey.chain, level1), mountain = targetMap(LayoutKey.mountain, level1);
+    expect(chain[3 * 5 + 2], 0, reason: 'the peak is a crossing of the chain');
+    expect([for (final i in [4 * 5 + 1, 4 * 5 + 3, 5 * 5 + 0, 5 * 5 + 4]) chain[i]], everyElement(0),
+        reason: 'its slopes are the chain\'s links that fall from the crossing');
+    // Lightness: the sky 1, the peak 0.5, the bottom row 0, evenly between.
+    expect([for (var r = 3; r < 7; r++) mountain[r * 5 + 2]], [0.5, closeTo(1 / 3, 1e-12), closeTo(1 / 6, 1e-12), 0]);
+    // One peak at every size, never repeated as Chain's links are every 6 squares.
+    expect(drawn((rows: 3, cols: 3)), '.../.#./###');
+    expect(drawn((rows: 3, cols: 12)), '............/.....#....../....###.....');
+    final tall = drawn((rows: 12, cols: 12)).split('/');
+    expect(tall.sublist(0, 5).every((r) => r == '............'), isTrue, reason: tall.join('/'));
+    expect(tall[5], '.....#......');
+    expect(tall[11], '############');
+    for (var r = boardMin; r <= boardMax; r++) {
+      for (var c = boardMin; c <= boardMax; c++) {
+        final rows = drawn((rows: r, cols: c)).split('/');
+        final top = rows.indexWhere((x) => x.contains('#'));
+        expect(rows[top].split('').where((x) => x == '#').length, 1, reason: '$r × $c: one peak');
+        for (var k = top + 1; k < r; k++) {
+          expect(rows[k].split('').where((x) => x == '#').length, greaterThanOrEqualTo(rows[k - 1].split('').where((x) => x == '#').length),
+              reason: '$r × $c: no row narrower than the one above');
+        }
+      }
+    }
   });
 
   test('Spectrum puts the one coloured cloth wherever its pieces reach, before any grey', () {

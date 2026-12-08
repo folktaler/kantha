@@ -31,7 +31,7 @@ void main() {
     }
   });
 
-  test('the home page panels, from the workshop\'s 47 photos, hold all 15 patterns, Chain included', () {
+  test('the home page panels, from the workshop\'s 47 photos, hold every pattern, Chain included', () {
     final out = startPanels(File('tool/start_cloth.json').readAsStringSync());
     final keys = [for (final l in (out['layouts']! as List).cast<Map<String, Object?>>()) l['key']];
     expect(keys, [for (final k in LayoutKey.values) k.name]);

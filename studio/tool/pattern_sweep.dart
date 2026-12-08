@@ -7,7 +7,7 @@
    3 × 12 and 12 × 12, seed 1, flat colours) into that folder, and writes there grids.json, those panels' colours, for
    a before-and-after sheet. Run in studio/:
      dart run tool/pattern_sweep.dart <table.md> [--seeds 3] [--sheet <folder>] [--only tuning|held-out]
-     [--patterns diamond,heart] */
+     [--patterns chain,mountain] */
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -27,7 +27,7 @@ List<LayoutKey> keys = layoutKeys;
 
 Future<void> main(List<String> args) async {
   if (args.isEmpty) {
-    stderr.writeln('usage: dart run tool/pattern_sweep.dart <table.md> [--seeds 3] [--sheet <folder>] [--only tuning|held-out] [--patterns diamond,heart]');
+    stderr.writeln('usage: dart run tool/pattern_sweep.dart <table.md> [--seeds 3] [--sheet <folder>] [--only tuning|held-out] [--patterns chain,mountain]');
     exit(64);
   }
   String? opt(String name) { final i = args.indexOf(name); return i >= 0 && i + 1 < args.length ? args[i + 1] : null; }
@@ -180,29 +180,12 @@ String table(List<Case> cases, List<Box> boxes, int seeds) {
           '${rep.take(6).map((c) => '${c.box} ${c.size.rows} × ${c.size.cols} seed ${c.seed}: ${c.solved!.repeats}').join('; ')}.');
     }
   }
-  out..writeln()..writeln(diamondVsCentre());
   return out.toString();
 }
 
 int _medianMs(List<Case> cases) {
   final ms = [for (final c in cases) if (c.fills) c.millis]..sort();
   return ms.isEmpty ? 0 : ms[ms.length ~/ 2];
-}
-
-double _avg(Iterable<double> v) { final x = v.where((d) => !d.isNaN).toList(); return x.isEmpty ? double.nan : x.reduce((a, b) => a + b) / x.length; }
-String _f(double v) => v.isNaN ? '–' : v.toStringAsFixed(2);
-
-/* Diamond against Centre: how alike their target maps are. */
-String diamondVsCentre() {
-  final rhoMaps = <double>[];
-  for (var r = boardMin; r <= boardMax; r++) {
-    for (var c = boardMin; c <= boardMax; c++) {
-      final g = (rows: r, cols: c);
-      rhoMaps.add(spearman(targetMap(LayoutKey.medallion, g).toList(), targetMap(LayoutKey.diamond, g).toList()));
-    }
-  }
-  return '## Diamond against Centre\n\nSpearman ρ between the two target maps, mean over all 100 boards: '
-      '${_f(_avg(rhoMaps))}; boards where |ρ| ≥ 0.7: ${rhoMaps.where((x) => x.abs() >= 0.7).length} of 100.';
 }
 
 img.Image contactSheet(List<Case> cases, String box) {

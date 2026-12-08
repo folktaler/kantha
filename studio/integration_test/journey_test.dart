@@ -56,7 +56,7 @@ void main() {
 
     await patternsTab(t);
     final first = cellNames(t);
-    await chooseTile(t, LayoutKey.boro);
+    await chooseTile(t, LayoutKey.spectrum);
     await settle(t, 6);
     await chooseTile(t, LayoutKey.contrast);
     await settle(t);

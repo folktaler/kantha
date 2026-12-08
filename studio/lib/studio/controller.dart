@@ -315,6 +315,12 @@ class StudioController extends ChangeNotifier {
      a studio that then fails to re-open is reported, never passed off as the import failing. */
   Future<void> importFile(Uint8List bytes) async {
     await importBackup(bytes, shelf, side);
+    // A backup made before 8 December 2026 can bring designs on a removed template: they go, as at startup.
+    try {
+      await shelf.dropDesignsOn(removedLayouts);
+    } catch (e, s) {
+      reportError(e, s, 'while the designs on a removed template were deleted');
+    }
     // One made before 2 Nov brings an older top-up marker, or none, so its Sample box gets today's counts, before the
     // studio re-opens on it (the top-up reads only the shelf). The studio re-opens next, so the pictures the swap makes
     // of the backup's designs are drawn from the backup's cloth, not this device's (an id can be in both). Last, one
@@ -625,7 +631,7 @@ class StudioController extends ChangeNotifier {
       }
       note = !first ? words.canvasSaved : storageKept ? words.canvasSavedFirst : words.deviceNotKept;
       warn = false;
-      _justSaved = DesignView.of(out.design);
+      _justSaved = DesignView.of(out.design, l);
       // Its picture, made each time it is saved, after the toast: the save itself does not wait for it.
       pictureMaking = _keepPicture(_justSaved!);
       notifyListeners();
@@ -651,7 +657,7 @@ class StudioController extends ChangeNotifier {
     final w = wanted.trim();
     if (w.isEmpty || w == p.name) return true;
     try {
-      final panel = DesignView.of(await shelf.renameDesign(p.id, w));
+      final panel = DesignView.of(await shelf.renameDesign(p.id, w), p.layout);
       if (_justSaved?.id == panel.id) _justSaved = panel;
       // A rename is a save: its picture is made again, captioned with the new name.
       pictureMaking = _keepPicture(panel);
@@ -675,7 +681,7 @@ class StudioController extends ChangeNotifier {
     try {
       final copy = await shelf.duplicateDesign(p.id, words.canvasCopyName(p.name));
       // The copy's own picture, captioned with its own name, as a save makes one.
-      pictureMaking = _keepPicture(DesignView.of(copy));
+      pictureMaking = _keepPicture(DesignView.of(copy, p.layout));
       return true;
     } on ShelfError {
       _warn(words.canvasSaveFailed(words.deviceStorageFailed));
@@ -781,7 +787,7 @@ class StudioController extends ChangeNotifier {
         throw const ShelfError('noPicture');
       }
       for (final d in missing) {
-        await _keepPicture(DesignView.of(d));
+        if (DesignView.known(d) case final v?) await _keepPicture(v);
       }
     }
   }
