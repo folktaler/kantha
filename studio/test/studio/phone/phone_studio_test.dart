@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kantha_studio/studio/board.dart';
 import 'package:kantha_studio/studio/phone/menu_panel.dart' show MenuIcon;
-import 'package:kantha_studio/studio/phone/phone_studio.dart' show tabPill;
+import 'package:kantha_studio/studio/phone/phone_studio.dart' show wordmarkWidth;
+import 'package:kantha_studio/studio/phone/wordmark.dart';
 import 'package:kantha_studio/studio/phone/phone_theme.dart';
 import 'package:kantha_studio/studio/pressable.dart';
 import 'package:kantha_studio/studio/studio_screen.dart';
@@ -23,49 +23,57 @@ const nothingToSave = 'Add 35 pieces to your box before saving.';
 TextStyle styleOf(WidgetTester tester, Finder inside, String words) =>
     tester.widget<Text>(find.descendant(of: inside, matching: find.text(words))).style!;
 
-/* Whether a tab wears the selected tab's 2 px blue top edge. */
-/* The open tab's pill: the pale accent, stadium-shaped, behind the tab's icon (his pick, 8 November 2026). */
-bool pilled(WidgetTester tester, String tab) => find
-    .descendant(of: key(tab), matching: find.byWidgetPredicate((w) {
-      final d = w is Container ? w.decoration : null;
-      return d is ShapeDecoration && d.color == PhonePalette.tint && d.shape is StadiumBorder;
-    }))
-    .evaluate()
-    .isNotEmpty;
-
 void main() {
-  testWidgets('on a phone the top bar sits under the status inset, 48 tall: ≡, the title, Save, Share, left to right', (tester) async {
+  testWidgets('on a phone the top bar sits under the status inset, 48 tall: ≡, the wordmark, Open, Save, Share, left to right',
+      (tester) async {
     tester.view.padding = const FakeViewPadding(top: 34, bottom: 14);
     tester.view.viewPadding = const FakeViewPadding(top: 34, bottom: 14);
     await tester.runAsync(loadFonts);
     final c = await pumpStudio(tester, size: phone);
     final bar = tester.getRect(topbar);
     expect((bar.top, bar.height), (34.0, 48.0));
-    final menu = tester.getRect(key('phone-menu')), title = tester.getRect(key('phone-title'));
+    final menu = tester.getRect(key('phone-menu')), mark = tester.getRect(find.byType(Wordmark));
+    final open = tester.getRect(key('phone-title'));
     final save = tester.getRect(key('phone-save')), export = tester.getRect(key('phone-export'));
     expect((menu.left, menu.width, menu.height), (0.0, 48.0, 48.0));
     expect(find.bySemanticsLabel('Menu'), findsOneWidget);
     expect(find.descendant(of: key('phone-menu'), matching: find.byType(MenuIcon)), findsOneWidget);
     expect(tester.widget<MenuIcon>(find.byType(MenuIcon)).open, isFalse, reason: '≡, not ×');
-    expect(title.left, greaterThanOrEqualTo(menu.right - 0.5));
-    expect(save.left, greaterThanOrEqualTo(title.right - 0.5));
-    expect(export.left, greaterThanOrEqualTo(save.right - 0.5));
+    // The wordmark straight after ≡, 146 wide at 390 (owner's mock-up, 23 December 2026), centred down the bar.
+    expect((mark.left, mark.width), (menu.right, wordmarkWidth));
+    expect(mark.height, closeTo(146 * 8 / 53, 0.01));
+    expect(mark.center.dy, closeTo(bar.center.dy, 0.5));
+    expect(open.left, greaterThanOrEqualTo(mark.right + 8 - 0.5));
+    expect(save.left, closeTo(open.right, 0.5));
+    expect(export.left, closeTo(save.right, 0.5));
     expect(export.right, closeTo(phone.width, 0.5));
-    for (final (name, r) in [('title', title), ('Save', save), ('Share', export)]) {
-      expect((r.top, r.height), (bar.top, 48.0), reason: name);
+    for (final (name, r, width) in [('Open', open, 48.0), ('Save', save, 48.0), ('Share', export, 52.0)]) {
+      expect((r.top, r.height, r.width), (bar.top, 48.0, width), reason: name);
     }
 
-    // The title: the design's name in Newsreader, the section-title role, one line ending in an ellipsis, and the
-    // chevron; not a field.
-    final name = styleOf(tester, key('phone-title'), c.name);
-    expect((name.fontFamily, name.fontSize, name.fontWeight, name.color), ('Newsreader', 25.13, FontWeight.w400, PhonePalette.text));
-    final text = tester.widget<Text>(find.descendant(of: key('phone-title'), matching: find.text(c.name)));
-    expect((text.maxLines, text.overflow), (1, TextOverflow.ellipsis));
-    expect(find.descendant(of: key('phone-title'), matching: find.byType(tabler.ChevronDown)), findsOneWidget);
+    // The wordmark is a header named Kantha, not a button; the design's name is no longer shown, but is read in Open's
+    // name. Open still opens My designs (the title's key).
+    final handle = tester.ensureSemantics();
+    final heard = tester.getSemantics(find.byType(Wordmark)).getSemanticsData();
+    expect((heard.label, heard.flagsCollection.isHeader, heard.flagsCollection.isButton), ('Kantha', true, false));
+    expect(tester.widget<Pressable>(key('phone-title')).label, 'Open, ${c.name}');
+    expect(find.descendant(of: topbar, matching: find.text(c.name)), findsNothing);
+    handle.dispose();
     expect(find.byType(TextField), findsNothing);
-    // Save in blue words on no ground; Share white on blue.
-    expect(styleOf(tester, key('phone-save'), 'Save').color, PhonePalette.blue);
-    expect(styleOf(tester, key('phone-export'), 'Share').color, PhonePalette.white);
+
+    // Each: its 20 px icon over its word, 11/14 semi-bold. Open in ink, Save in blue, Share white on blue.
+    for (final (k, word, icon, colour) in [
+      ('phone-title', 'Open', tabler.FolderOpen, PhonePalette.text),
+      ('phone-save', 'Save', tabler.DeviceFloppy, PhonePalette.blue),
+      ('phone-export', 'Share', tabler.Share, PhonePalette.white),
+    ]) {
+      final s = styleOf(tester, key(k), word);
+      expect((s.fontFamily, s.fontSize, s.fontWeight, s.height! * s.fontSize!, s.color), ('Geist', 11.0, FontWeight.w600, 14.0, colour),
+          reason: word);
+      final i = tester.getRect(find.descendant(of: key(k), matching: find.byType(icon)));
+      expect(i.size, const Size(20, 20), reason: word);
+      expect(i.bottom, lessThan(tester.getRect(find.descendant(of: key(k), matching: find.text(word))).top + 0.5), reason: word);
+    }
     final ground = find.descendant(of: key('phone-export'), matching: find.byWidgetPredicate((w) =>
         w is Container && w.decoration is BoxDecoration && (w.decoration! as BoxDecoration).color == PhonePalette.blue));
     expect(ground, findsOneWidget);
@@ -82,26 +90,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('on a phone the dock tabs are a half each; Design is selected, and a tap on Cloth box selects it', (tester) async {
+  testWidgets('on a narrow phone the wordmark shrinks to keep 8 px clear of Open; at 360 and up it is 146 wide', (tester) async {
+    for (final (width, mark) in [(320.0, 320.0 - 48 - 148 - 8), (360.0, wordmarkWidth), (390.0, wordmarkWidth)]) {
+      await pumpStudio(tester, size: Size(width, 700));
+      final r = tester.getRect(find.byType(Wordmark));
+      expect(r.width, closeTo(mark, 0.01), reason: '$width');
+      expect(r.right, lessThanOrEqualTo(tester.getRect(key('phone-title')).left - 8 + 0.5), reason: '$width');
+      expect(tester.takeException(), isNull, reason: '$width');
+    }
+  });
+
+  testWidgets('under large system text (1.0, 1.3, 2.0) Open, Save and Share keep their words inside the 48 px bar', (tester) async {
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.runAsync(loadFonts);
+    for (final scale in [1.0, 1.3, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      for (final size in [phone, const Size(320, 700)]) {
+        await pumpStudio(tester, size: size);
+        expect(tester.takeException(), isNull, reason: '$scale at ${size.width}: nothing overflows');
+        final bar = tester.getRect(topbar);
+        expect(bar.height, 48.0);
+        for (final (k, word) in [('phone-title', 'Open'), ('phone-save', 'Save'), ('phone-export', 'Share')]) {
+          final button = tester.getRect(key(k)), words = tester.getRect(find.descendant(of: key(k), matching: find.text(word)));
+          expect(button.contains(words.topLeft) && button.contains(words.bottomRight - const Offset(0.01, 0.01)), isTrue,
+              reason: '$scale at ${size.width}: "$word" $words inside $button');
+        }
+      }
+    }
+  });
+
+  testWidgets('on a phone the dock tabs are a half each, a 1 px line between; Design is open, and a tap on Cloth box opens it',
+      (tester) async {
     await pumpStudio(tester, size: phone);
     expect(key('tab-finish'), findsNothing, reason: 'no Preview tab (his pick, 8 November 2026)');
     for (final t in ['tab-cloth', 'tab-patterns']) {
       final r = tester.getRect(key(t));
       expect((r.width, r.height), (phone.width / 2, 48.0), reason: t);
     }
+    // The open tab is filled (owner, 23 December 2026): the pale accent, a 3 px blue line along its top, blue words in
+    // 600. The other: white, the dock's 1 px top edge, words 500 in text2. Cloth box, on the right of nothing, has no
+    // line on its left; Design has the 1 px line between them.
     void selected(String tab, String words) {
       for (final (t, w) in [('tab-cloth', 'Cloth box'), ('tab-patterns', 'Design')]) {
         final on = t == tab, s = styleOf(tester, key(t), w);
         expect((s.fontSize, s.fontWeight, s.color),
-            (14.83, on ? FontWeight.w600 : FontWeight.w500, on ? PhonePalette.text : PhonePalette.text2),
+            (14.83, on ? FontWeight.w600 : FontWeight.w500, on ? PhonePalette.blue : PhonePalette.text2),
             reason: '$w when $words is selected');
         expect(tester.widget<Pressable>(key(t)).selected, on, reason: '$w: a screen reader hears it selected');
-        expect(pilled(tester, t), on, reason: '$w: the pill');
-        if (on) {
-          final pill = tester.getRect(key('tab-pill-${t.substring(4)}'));
-          expect(pill.size, tabPill, reason: '$w: 40 × 24');
-          expect(pill.center.dy, closeTo(tester.getRect(key(t)).center.dy, 0.5), reason: '$w: centred in the tab');
-        }
+        final box = tester.widget<Container>(find.descendant(of: key(t), matching: find.byType(Container)).first);
+        expect(box.color, on ? PhonePalette.tint : PhonePalette.white, reason: '$w: its ground');
+        final edge = (box.foregroundDecoration! as BoxDecoration).border! as Border;
+        expect((edge.top.color, edge.top.width), on ? (PhonePalette.blue, 3.0) : (PhonePalette.border, 1.0), reason: '$w: its top');
+        expect((edge.left.color, edge.left.width), t == 'tab-cloth' ? (BorderSide.none.color, 0.0) : (PhonePalette.border, 1.0),
+            reason: '$w: the line between');
       }
     }
     selected('tab-patterns', 'Design');
@@ -139,15 +180,13 @@ void main() {
     expect(checkTargets(tester, 44), greaterThan(5), reason: 'My designs');
   });
 
-  testWidgets('on a phone a long name ends in an ellipsis in the title, and nothing overflows', (tester) async {
+  testWidgets('on a phone a long name is read in Open\'s name, and nothing in the bar overflows', (tester) async {
     final c = await pumpStudio(tester, size: phone);
     c.setName('Marigold and indigo with a border of madder red');
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    final title = tester.getRect(key('phone-title')), save = tester.getRect(key('phone-save'));
-    expect(title.right, lessThanOrEqualTo(save.left + 0.5));
-    final words = tester.renderObject<RenderParagraph>(find.descendant(of: key('phone-title'), matching: find.byType(RichText)).first);
-    expect(words.didExceedMaxLines, isTrue, reason: 'cut, with its ellipsis');
+    expect(tester.widget<Pressable>(key('phone-title')).label, 'Open, Marigold and indigo with a border of madder red');
+    expect(tester.getRect(key('phone-title')).width, 48.0);
   });
 
   testWidgets('on a phone the first Save toasts where things are kept', (tester) async {

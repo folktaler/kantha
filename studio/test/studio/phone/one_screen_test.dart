@@ -322,7 +322,7 @@ void main() {
     });
   }
 
-  testWidgets('on a desk Tab goes ≡, the title, Save, Share, the open tab\'s controls, then the three tabs, and round again',
+  testWidgets('on a desk Tab goes ≡, Open, Save, Share, the open tab\'s controls, then the three tabs, and round again',
       (tester) async {
     final c = await pumpStudio(tester, size: desk);
     final names = <String>[];
@@ -333,7 +333,8 @@ void main() {
       names.add(n);
     }
     final tiles = [for (final k in layoutKeys) tester.widget<Pressable>(key('tile-${k.name}')).label!];
-    expect(names, ['Menu', c.name, 'Save', 'Share', ...tiles, 'Show stitches', 'Fewer rows', 'More rows', 'Fewer columns', 'More columns', 'Cloth box', 'Design']);
+    // Open is read with the design's name; the wordmark is not a stop (owner, 23 December 2026).
+    expect(names, ['Menu', 'Open, ${c.name}', 'Save', 'Share', ...tiles, 'Show stitches', 'Fewer rows', 'More rows', 'Fewer columns', 'More columns', 'Cloth box', 'Design']);
   });
 
   // With no Zoom (8 November 2026), a board scrolls when its squares at the 24 px floor are taller than the canvas: 11
@@ -358,7 +359,7 @@ void main() {
     final squares = [for (var r = 1; r <= 11; r++) for (var col = 1; col <= 5; col++) cellLabel(r, col)];
     final tiles = [for (final k in layoutKeys) tester.widget<Pressable>(key('tile-${k.name}')).label!];
     // Share waits for a board. The squares are the canvas's, all 55 between Save and the panel, row by row.
-    expect(names.take(3), ['Menu', c.name, 'Save']);
+    expect(names.take(3), ['Menu', 'Open, ${c.name}', 'Save']);
     expect(names.sublist(3, 3 + squares.length), squares);
     expect(names.sublist(3 + squares.length), [...tiles, 'Show stitches', 'Fewer rows', 'More rows', 'Fewer columns', 'More columns', 'Cloth box', 'Design']);
   });

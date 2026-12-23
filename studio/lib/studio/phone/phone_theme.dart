@@ -30,6 +30,9 @@ class PType {
   /* A pattern's name under its icon: the tag role's size and weight, on the control line height so two lines fit the
      tile. */
   static const tile = PType(13.83, FontWeight.w500, 1.012);
+  /* Open, Save and Share's word under its icon in the top bar: 11/14 semi-bold (owner, 23 December 2026). The studio's
+     own size, as the design system has no role this small. */
+  static const barWord = PType(11, FontWeight.w600, 14 / 11);
   static const field = PType(17.78, FontWeight.w400, 1.2);
   /* The 4 cm written on the board's dimension line: the board's own size, not a design-system role, as the board keeps
      its own colours. */

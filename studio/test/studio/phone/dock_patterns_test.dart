@@ -73,13 +73,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('on a phone a tap on Gradient arranges it: its tile selected, the title its own', (tester) async {
+  testWidgets('on a phone a tap on Gradient arranges it: its tile selected, the design named for it', (tester) async {
     final c = await pumpStudio(tester, size: phone);
     await tester.tap(find.descendant(of: strip, matching: find.text('Gradient')));
     await tester.pumpAndSettle();
     expect(c.layout, LayoutKey.gradient);
     expect(layoutKeys.where(checked), [LayoutKey.gradient]);
-    expect(find.descendant(of: key('phone-title'), matching: find.text('Gradient')), findsOneWidget);
+    // The top bar shows the wordmark, not the name (owner, 23 December 2026): Open's name carries it.
+    expect(tester.widget<Pressable>(key('phone-title')).label, 'Open, Gradient');
   });
 
   testWidgets('the chosen tile says to press it again; the first press on this device says so in a note, once', (tester) async {
@@ -309,8 +310,9 @@ void main() {
       // The spacing is not said, and there is no density or thread choice: no Standard, no Off, no Open.
       expect(key('stitch-spacing'), findsNothing);
       expect(find.textContaining('rows of'), findsNothing);
+      // In the dock: the top bar has its own Open, for My designs (owner, 23 December 2026).
       for (final w in ['Standard', 'Off', 'Open']) {
-        expect(find.text(w), findsNothing, reason: w);
+        expect(find.descendant(of: key('dock-panel'), matching: find.text(w)), findsNothing, reason: w);
       }
       expect(tester.takeException(), isNull);
     });

@@ -25,6 +25,7 @@ import 'package:kantha_studio/data/connect.dart';
 import 'package:kantha_studio/data/database.dart';
 import 'package:kantha_studio/data/shelf.dart';
 import 'package:kantha_studio/downloads/delivery.dart';
+import 'package:kantha_studio/l10n/app_localizations.dart';
 import 'package:kantha_studio/studio/pressable.dart';
 import 'wipe_io.dart' if (dart.library.js_interop) 'wipe_web.dart' as wipe;
 
@@ -348,9 +349,13 @@ Future<void> photographFive(WidgetTester t, {required int box}) async {
   await waitFor(t, boxPicker('Box 1\n35 pieces'));
 }
 
-/* The title: the design's name, a button that opens My designs. */
+/* Open, in the place the title had (owner, 23 December 2026): it opens My designs, and its name is "Open, " and the
+   design's name. titleOf gives the design's name. */
 final title = find.byKey(const ValueKey('phone-title'));
-String titleOf(WidgetTester t) => t.widget<Pressable>(title).label ?? '';
+String titleOf(WidgetTester t) {
+  final label = t.widget<Pressable>(title).label ?? '', open = '${L.of(t.element(title)).canvasOpen}, ';
+  return label.startsWith(open) ? label.substring(open.length) : label;
+}
 
 /* The saved design on the board is named `name`. The title is not typed into: My designs' ⋯ → Rename gives it, and My
    designs is closed again after. The test's own text input stands in for the keyboard: an integration test leaves it

@@ -98,8 +98,9 @@ void main() {
     final c = await pumpStudio(tester, size: desk);
     await tester.tap(menu);
     await tester.pumpAndSettle();
-    // From ≡, which the tap focused: the four rows straight after it, then the title, Save, Share, then ≡ again. Save
-    // and Share name themselves by their words, so they have no label here.
+    // From ≡, which the tap focused: the four rows straight after it, then Open, Save, Share, then ≡ again. Open is named
+    // with the design's name (owner, 23 December 2026); Save and Share name themselves by their words, so they have no
+    // label here.
     final names = <String>[];
     for (var i = 0; i < 20; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -110,7 +111,7 @@ void main() {
       if (n == 'Close') break;
     }
     expect(names, ['Back to site', 'Help', 'Privacy policy', 'Shop\ncatsofkochi shop',
-        'Back up or move to another device\nYour work is kept on this device only', c.name, '(its words)', '(its words)', 'Close']);
+        'Back up or move to another device\nYour work is kept on this device only', 'Open, ${c.name}', '(its words)', '(its words)', 'Close']);
   });
 
   testWidgets('≡ is named Menu while the menu is shut and Close while it is open; a mouse sees no Close, which would '
@@ -187,7 +188,7 @@ void main() {
     final c = await pumpStudio(tester, size: desk);
     await tester.tap(menu);
     await tester.pumpAndSettle();
-    // ≡, the five rows, the title, then Save.
+    // ≡, the five rows, Open, then Save.
     for (var i = 0; i < 7; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();

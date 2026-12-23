@@ -15,11 +15,11 @@ import '../studio_screen.dart';
 import 'dock_cloth.dart';
 import 'dock_patterns.dart';
 import 'menu_panel.dart';
-import 'phone_sheet.dart';
 import 'phone_theme.dart';
 import 'phone_toast.dart';
 import 'shortfall_banner.dart';
 import 'waiting.dart';
+import 'wordmark.dart';
 import '../../platform/report.dart';
 
 /* The dock's tabs, left to right: Cloth box · Design (owner, 19 Oct). Design is the patterns. Preview, with Mount and
@@ -40,8 +40,13 @@ const canvasLeast = 120.0, panelLeast = 136.0;
    sheet in 32 px, and 8 on any other size, which has none. */
 EdgeInsets canvasPadding(bool onA4) => EdgeInsets.symmetric(horizontal: 16, vertical: onA4 ? 24 : 8);
 const scaleLineRoom = 32.0;
-/* The open tab's pill behind its icon: 40 × 24, Material 3's 64 × 32 indicator brought down to the dock's 48 px tabs. */
-const tabPill = Size(40, 24);
+/* The wordmark's width in the top bar where there is room (owner's agreed mock-up, 23 December 2026). */
+const wordmarkWidth = 146.0;
+/* The most that large system text grows Open, Save and Share's words: at 1.5 the icon, its 2 px and the 14 px line come
+   to 43 of the bar's 48. */
+const barWordScaleMost = 1.5;
+/* The open tab's line along its top (owner, 23 December 2026). */
+const tabLine = 3.0;
 
 /* A 1 px line along one edge, drawn over the box rather than taking room in it. */
 BoxDecoration _edge({bool top = false}) => BoxDecoration(
@@ -291,7 +296,6 @@ class _PhoneStudioState extends State<PhoneStudio> {
               height: bars,
               padding: EdgeInsets.only(bottom: inset),
               color: PhonePalette.white,
-              foregroundDecoration: _edge(top: true),
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 for (final t in DockTab.values) Expanded(child: _tabButton(context, t)),
               ]),
@@ -303,7 +307,8 @@ class _PhoneStudioState extends State<PhoneStudio> {
         ]);
   }
 
-  /* ≡, the design's name over the whole middle (it opens My designs), Save, Share. */
+  /* ≡, the KANTHA wordmark, then Open, Save and Share (owner, 23 December 2026). The wordmark takes the place the design's
+     name had; Open opens My designs as the name did, and a screen reader still hears the name in Open's. */
   Widget _topBar(BuildContext context) {
     final words = L.of(context);
     final ready = c.grid != null && !c.busy;
@@ -312,7 +317,7 @@ class _PhoneStudioState extends State<PhoneStudio> {
       height: 48,
       foregroundDecoration: _edge(),
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // ≡ first in Tab order, and the open menu's rows straight after it; then the title, Save and Share.
+        // ≡ first in Tab order, and the open menu's rows straight after it; then Open, Save and Share.
         FocusTraversalOrder(order: const NumericFocusOrder(1), child: Pressable(
           key: const ValueKey('phone-menu'),
           focusNode: _menuFocus,
@@ -328,42 +333,57 @@ class _PhoneStudioState extends State<PhoneStudio> {
               child: ColoredBox(color: st.hovered ? PhonePalette.hover : const Color(0x00000000),
                   child: Center(child: MenuIcon(open: _menu))))),
         )),
-        Expanded(child: FocusTraversalGroup(policy: _topOrder, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch,
+        // 146 px wide where there is room, as in the agreed mock-up; narrower on a narrow phone, 8 px clear of Open.
+        Expanded(child: LayoutBuilder(builder: (context, room) => Align(alignment: Alignment.centerLeft,
+            child: Wordmark(width: math.max(0, math.min(wordmarkWidth, room.maxWidth - 8)))))),
+        FocusTraversalGroup(policy: _topOrder, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-            Expanded(
-              child: Pressable(
-                key: const ValueKey('phone-title'),
-                label: c.name,
-                excludeChildSemantics: true,
-                onPressed: _shutThen(widget.actions.openDesigns),
-                builder: (context, st) => focusRing(st.focused, ColoredBox(
-                  color: st.hovered ? PhonePalette.hover : const Color(0x00000000),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    // On a very narrow phone the name keeps the room and the folder icon goes: below 96 px it would
-                    // leave the name no more than its ellipsis.
-                    child: LayoutBuilder(builder: (context, room) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      if (room.maxWidth >= 96) ...[
-                        roleIcon(const tabler.FolderOpen(), PType.sectionTitle),
-                        const SizedBox(width: iconGap),
-                      ],
-                      Flexible(child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: pText(PType.sectionTitle))),
-                      const SizedBox(width: 4),
-                      tablerIcon(const tabler.ChevronDown(), size: 16),
-                    ])),
-                  ),
-                )),
-              ),
-            ),
+            _barButton(context, key: const ValueKey('phone-title'), word: words.canvasOpen,
+                label: '${words.canvasOpen}, ${c.name}', icon: const tabler.FolderOpen(),
+                onPressed: _shutThen(widget.actions.openDesigns)),
             KeyedSubtree(key: const ValueKey('phone-save'),
-                child: PhoneButton(text: words.canvasSave, icon: const tabler.DeviceFloppy(), kind: PhoneButtonKind.text,
+                child: _barButton(context, word: words.canvasSave, icon: const tabler.DeviceFloppy(), colour: PhonePalette.blue,
                     onPressed: _shutThen(_save))),
             KeyedSubtree(key: const ValueKey('phone-export'),
-                child: PhoneButton(text: words.canvasShare, icon: const tabler.Share(),
+                child: _barButton(context, word: words.canvasShare, icon: const tabler.Share(), solid: true,
                     onPressed: ready ? _shutThen(_takeAway) : null)),
-          ]))),
+          ])),
       ]),
+    );
+  }
+
+  /* Open, Save or Share: its 20 px icon over its word, 11/14 semi-bold, 48 wide and the bar's 48 tall (owner,
+     23 December 2026). Share is solid blue and 52 wide; Open is in ink, Save in blue. Under large system text the word
+     grows to barWordScaleMost and no more, so icon and word stay inside the bar, and a word too wide for the button is
+     drawn smaller rather than cut. */
+  Widget _barButton(BuildContext context, {Key? key, required String word, required tabler.Icon icon,
+      required VoidCallback? onPressed, String? label, Color colour = PhonePalette.text, bool solid = false}) {
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: barWordScaleMost);
+    return Pressable(
+      key: key,
+      label: label,
+      excludeChildSemantics: label != null,
+      onPressed: onPressed,
+      builder: (context, st) {
+        final (Color ground, Color ink) = switch (solid) {
+          true when !st.enabled => (PhonePalette.disabled, PhonePalette.text2),
+          true => (st.hovered ? PhonePalette.blueDark : PhonePalette.blue, PhonePalette.white),
+          false => (st.hovered ? PhonePalette.hover : const Color(0x00000000), colour),
+        };
+        return focusRing(st.focused, Container(
+          width: solid ? 52 : 48,
+          decoration: BoxDecoration(color: ground),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            tablerIcon(icon, size: 20, color: ink),
+            const SizedBox(height: 2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(word, maxLines: 1, softWrap: false, textScaler: scaler,
+                  style: pText(PType.barWord, color: ink))),
+            ),
+          ]),
+        ));
+      },
     );
   }
 
@@ -459,30 +479,29 @@ class _PhoneStudioState extends State<PhoneStudio> {
     if (mounted && h != null && h != _shortfall) setState(() => _shortfall = h);
   }
 
-  /* Half the width. The open tab is shown as Material 3's navigation bar shows it (his pick, 8 November 2026): a pill
-     in the pale accent behind its icon, and its words in 600; the others have no pill, their words 500 in text2. Every
-     tab keeps the pill's room, so the words do not move when it comes and goes. */
+  /* Half the width each, with a 1 px line between them. The open tab is filled (owner, 23 December 2026, in place of
+     the pill of 8 November): the pale accent, a 3 px blue line along its top, its icon and words blue in 600. The other
+     has the dock's 1 px top edge, its words 500 in text2. Each tab draws its own top edge, so the blue line is not
+     covered by the grey one. */
   Widget _tabButton(BuildContext context, DockTab t) {
     final words = L.of(context), on = _tab == t;
     final (name, icon) = switch (t) {
       DockTab.cloth => (words.canvasTabCloth, const tabler.Box() as tabler.Icon),
       DockTab.patterns => (words.canvasTabDesign, const tabler.LayoutGrid()),
     };
-    final colour = on ? PhonePalette.text : PhonePalette.text2;
+    final colour = on ? PhonePalette.blue : PhonePalette.text2;
+    const edge = BorderSide(color: PhonePalette.border);
     return Pressable(
       key: ValueKey('tab-${t.name}'),
       selected: on,
       onPressed: () => setState(() => _tab = t),
-      builder: (context, st) => focusRing(st.focused, ColoredBox(
-        color: st.hovered ? PhonePalette.hover : PhonePalette.white,
+      builder: (context, st) => focusRing(st.focused, Container(
+        color: on ? PhonePalette.tint : st.hovered ? PhonePalette.hover : PhonePalette.white,
+        foregroundDecoration: BoxDecoration(border: Border(
+            top: on ? const BorderSide(color: PhonePalette.blue, width: tabLine) : edge,
+            left: t == DockTab.values.first ? BorderSide.none : edge)),
         child: Center(child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            key: on ? ValueKey('tab-pill-${t.name}') : null,
-            width: tabPill.width, height: tabPill.height,
-            alignment: Alignment.center,
-            decoration: on ? const ShapeDecoration(color: PhonePalette.tint, shape: StadiumBorder()) : null,
-            child: roleIcon(icon, PType.navigation, color: colour),
-          ),
+          roleIcon(icon, PType.navigation, color: colour),
           const SizedBox(width: iconGap),
           Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: pText(PType.navigation, color: colour).copyWith(fontWeight: on ? FontWeight.w600 : null))),
