@@ -84,9 +84,9 @@ double _d(Object? v) => (v as num).toDouble();
 
 /* The Sample box's pieces per cloth, as lib/data/sample_box.dart gives them (that file imports Flutter, so they are
    copied here; sample_box_test.dart holds the two equal). */
-const List<int> samplePiecesHere = [12, 12, 34, 31, 12, 12, 40, 12, 12, 12];
+const List<int> samplePiecesHere = [12, 12, 12, 31, 12, 34, 40, 12, 12, 12];
 
-const sampleFiles = ['red', 'navy', 'purple', 'turmeric', 'orange', 'dark-green', 'white', 'red-bandhani',
+const sampleFiles = ['red', 'sky-blue', 'violet', 'turmeric', 'orange', 'dark-green', 'white', 'red-bandhani',
   'red-and-blue-block-print', 'teal-flower-print'];
 
 /* The Sample box as a fresh install makes it: the ten photos in assets/sample/, measured by the studio's own measure,
