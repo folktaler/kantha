@@ -26,7 +26,7 @@ Credit **"Kantha, kantha.app"**, and link to this licence. Say if you changed th
 
 ## What it does not cover
 
-- **The name and the icon as marks.** CC BY 4.0 grants no trademark rights (section 2(b)(2)).
-  `TRADEMARKS.md` says how the name Kantha and the K icon may be used.
+- **The name, the icon and the wordmark as marks.** CC BY 4.0 grants no trademark rights (section 2(b)(2)).
+  `TRADEMARKS.md` says how the name Kantha, the K icon and the KANTHA wordmark may be used.
 - **The fonts** in `studio/assets/fonts/`. Each is under the SIL Open Font License, in the `OFL-*.txt`
   file beside it.

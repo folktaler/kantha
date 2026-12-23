@@ -1,10 +1,10 @@
 # Trademarks
 
-The name **Kantha** and the **K icon** identify the official Kantha app and kantha.app, made by
-Tinybridge Ventures Private Limited.
+The name **Kantha**, the **K icon** and the **KANTHA wordmark** (the name in cut letters, at the top of
+the studio) identify the official Kantha app and kantha.app, made by Tinybridge Ventures Private Limited.
 
 The code is open source (`LICENSE`) and the pictures are CC BY 4.0 (`ASSETS-LICENSE.md`). Neither
-licence gives permission to use the name or the icon as a mark.
+licence gives permission to use the name, the icon or the wordmark as a mark.
 
 You may:
 
