@@ -30,7 +30,10 @@ final _names = [for (final s in sampleCloth) s.name];
 final _today = [for (final s in sampleCloth) s.pieces];
 const _total = 189;
 
-final _todayByName = {for (final s in sampleCloth) s.name: s.pieces};
+/* The Sample box made from 22 October to 23 December 2026, which keeps its cloth and counts. */
+final _namesBefore = [for (final s in sampleClothBefore) s.name];
+final _before = [for (final s in sampleClothBefore) s.pieces];
+final _beforeByName = {for (final s in sampleClothBefore) s.name: s.pieces};
 
 Future<Map<String, int>> _piecesByName(Shelf shelf) async =>
     {for (final c in await shelf.db.select(shelf.db.cloths).get()) c.name: c.pieces};
@@ -42,7 +45,8 @@ void main() {
     expect(m.map((x) => x.name).toSet().length, 10, reason: 'ten colour names');
   });
 
-  test('a fresh install gets the Sample box once, with the 10 cloths, 12 of each but Purple at 34, Turmeric at 31 and White at 40, named as the owner named them', () async {
+  test('a fresh install gets the Sample box once, with the 10 cloths, 12 of each but Dark green at 34, Turmeric at 31 and '
+      'White at 40, named as the owner named them: Violet and Sky blue, not Purple and Navy', () async {
     final shelf = Shelf(memoryDb());
     await ensureSampleBox(shelf);
     await ensureSampleBox(shelf);
@@ -51,7 +55,9 @@ void main() {
     final cloth = await shelf.db.select(shelf.db.cloths).get();
     expect(cloth.map((c) => c.name), _names);
     expect(cloth.every((c) => c.fabric == ''), isTrue);
-    expect([for (final c in cloth) c.pieces], [12, 12, 34, 31, 12, 12, 40, 12, 12, 12]);
+    expect(cloth.map((c) => c.name), ['Red', 'Sky blue', 'Violet', 'Turmeric', 'Orange', 'Dark green', 'White',
+        'Red bandhani', 'Red and blue block print', 'Teal flower print']);
+    expect([for (final c in cloth) c.pieces], [12, 12, 12, 31, 12, 34, 40, 12, 12, 12]);
     expect(_today.fold(0, (a, b) => a + b), _total);
     expect(samplePiecesHere, _today, reason: 'pattern_rules.dart copies the counts');
     expect(await shelf.swatchesToReplace(drawnSwatches), isNull, reason: 'a Sample box made now needs no swap');
@@ -121,7 +127,7 @@ void main() {
     // As one made before 1 November 2026: 7 of each, and no top-up marker.
     Future<Shelf> old() async {
       final shelf = Shelf(memoryDb());
-      await ensureSampleBox(shelf);
+      await _madeBefore(shelf);
       await shelf.db.update(shelf.db.cloths).write(const ClothsCompanion(pieces: Value(7)));
       await (shelf.db.delete(shelf.db.counters)..where((c) => c.name.equals('samplePieces'))).go();
       return shelf;
@@ -136,7 +142,7 @@ void main() {
       final after = {for (final c in await shelf.db.select(shelf.db.cloths).get()) c.id: c.pieces};
       expect(after[cloth[0].id], 5);
       expect(after[cloth[1].id], 7);
-      expect([for (final c in cloth.skip(2)) after[c.id]], _today.skip(2));
+      expect([for (final c in cloth.skip(2)) after[c.id]], _before.skip(2));
       // Once: a cloth set back to 7 later is hers, and is not topped up again.
       await shelf.editCloth(cloth[2].id, fabric: '', pieces: 7);
       await topUpSample(shelf);
@@ -152,11 +158,11 @@ void main() {
       final from = solver.solved.length;
       await c.importFile(backup);
       await pumpEventQueue();
-      expect(await _piecesByName(shelf), _todayByName);
+      expect(await _piecesByName(shelf), _beforeByName);
       expect(c.piecesIn(c.box!), _total, reason: 'the studio re-opened on today\'s counts');
       // Topped up before the studio re-opened: no arrangement was asked of the box at 7.
       expect(solver.solved.length, greaterThan(from));
-      expect([for (final st in solver.solved.skip(from)) st.where((k) => k > 0).toSet()], everyElement(_today.toSet()));
+      expect([for (final st in solver.solved.skip(from)) st.where((k) => k > 0).toSet()], everyElement(_before.toSet()));
     });
 
     test('in a backup from before 22 October, is topped up and swapped, and the board dealt again from the real cloth', () async {
@@ -171,11 +177,11 @@ void main() {
       final from = solver.solved.length;
       await c.importFile(backup);
       await pumpEventQueue();
-      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _names);
-      expect(await _piecesByName(shelf), _todayByName);
+      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _namesBefore);
+      expect(await _piecesByName(shelf), _beforeByName);
       // Once swapped and topped up, the board was dealt again from the real cloth at today's counts.
       expect(solver.solved.length, greaterThan(from));
-      expect(solver.solved.last.where((k) => k > 0).toSet(), _today.toSet());
+      expect(solver.solved.last.where((k) => k > 0).toSet(), _before.toSet());
     });
 
     test('in a backup from before 22 October, is not swapped when the studio could not re-open on it: no picture is '
@@ -232,7 +238,7 @@ void main() {
       expect(seen.toSet(), {for (final x in swatches.take(5)) (l: x.l, a: x.a, b: x.b)}, reason: "the backup's colours");
       final pictures = await shelf.db.select(shelf.db.pictures).get();
       expect({for (final p in pictures) p.name: p.design}, {'Swatches': null}, reason: 'Picture only');
-      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _names);
+      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _namesBefore);
     });
 
     test('emptied or deleted, stays as she left it', () async {
@@ -256,20 +262,20 @@ void main() {
     // As one made, or topped up, between 1 and 2 November 2026: 12 of each, and the top-up marker at 2.
     Future<Shelf> old() async {
       final shelf = Shelf(memoryDb());
-      await ensureSampleBox(shelf);
+      await _madeBefore(shelf);
       await shelf.db.update(shelf.db.cloths).write(const ClothsCompanion(pieces: Value(12)));
       await shelf.db.into(shelf.db.counters).insertOnConflictUpdate(CountersCompanion.insert(name: 'samplePieces', next: 2));
       return shelf;
     }
 
     test('gets Purple at 34, Turmeric at 31 and White at 40 if she has not changed them, once; the rest, and a cloth she '
-        'changed, stay', () async {
+        'changed, stay; Dark green keeps its 12', () async {
       final shelf = await old();
       final cloth = await shelf.db.select(shelf.db.cloths).get();
       await shelf.editCloth(cloth[0].id, fabric: '', pieces: 7);
       await shelf.editCloth(cloth[6].id, fabric: 'Cotton', pieces: 12);
       await topUpSample(shelf);
-      expect(await _piecesByName(shelf), {..._todayByName, 'Red': 7, 'White': 12},
+      expect(await _piecesByName(shelf), {..._beforeByName, 'Red': 7, 'White': 12},
           reason: '7 in a box topped up to 12 is hers, and so is cotton');
       expect(await shelf.counterAt('samplePieces'), sampleTopUpDone);
       await shelf.editCloth(cloth[2].id, fabric: '', pieces: 12);
@@ -284,7 +290,7 @@ void main() {
       final (:c, shelf: _) = await studio(on: shelf, seeded: false);
       await c.importFile(backup);
       await pumpEventQueue();
-      expect(await _piecesByName(shelf), _todayByName);
+      expect(await _piecesByName(shelf), _beforeByName);
       expect(c.piecesIn(c.box!), _total);
     });
 
@@ -294,7 +300,7 @@ void main() {
       final ids = await shelf.clothIn(box.id);
       for (final id in ids.take(4)) { await shelf.removeCloth(id); }
       await topUpSample(shelf);
-      expect(await _piecesByName(shelf), {for (final s in sampleCloth.skip(4)) s.name: s.pieces});
+      expect(await _piecesByName(shelf), {for (final s in sampleClothBefore.skip(4)) s.name: s.pieces});
       final emptied = await old();
       final b = (await emptied.db.select(emptied.db.boxes).get()).single;
       await emptied.deleteBox(b.id, cloth: await emptied.clothIn(b.id));
@@ -313,10 +319,10 @@ void main() {
     expect((await _piecesByName(shelf))['Turmeric'], 7, reason: 'the drawn swatch, not the real cloth');
     expect(await shelf.counterAt('samplePieces'), 1, reason: 'no marker until the swap');
     await replaceDrawnSample(shelf);
-    expect(await _piecesByName(shelf), _todayByName);
+    expect(await _piecesByName(shelf), _beforeByName);
     expect(await shelf.counterAt('samplePieces'), sampleTopUpDone);
     await topUpSample(shelf);
-    expect(await _piecesByName(shelf), _todayByName);
+    expect(await _piecesByName(shelf), _beforeByName);
   });
 
   test('the top-up knows every count the Sample box held before today\'s', () {
@@ -346,6 +352,48 @@ void main() {
     }
   });
 
+  group('a Sample box made from 22 October to 23 December 2026 (owner, 23 December 2026: new installs only)', () {
+    Future<List<Object>> rows(Shelf shelf) async => [
+          for (final c in await shelf.db.select(shelf.db.cloths).get())
+            (c.id, c.box, c.name, c.pieces, c.fabric, c.version, c.l, c.a, c.b, c.photo.length),
+          for (final b in await shelf.db.select(shelf.db.boxes).get()) (b.id, b.name),
+        ];
+
+    test('keeps Purple, Navy and every count through the top-up, the swap and the launch; a design made from it stays '
+        'a design', () async {
+      final shelf = Shelf(memoryDb());
+      await _madeBefore(shelf);
+      final cloth = await _ids(shelf);
+      final design = await _design(shelf, 'Before', cloth.take(5).toList());
+      final before = await rows(shelf);
+      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _namesBefore);
+      await topUpSample(shelf);
+      await replaceDrawnSample(shelf);
+      await ensureSampleBox(shelf);
+      final (:c, shelf: _) = await studio(on: shelf, seeded: false);
+      await pumpEventQueue();
+      expect(await rows(shelf), before);
+      expect(await _piecesByName(shelf), _beforeByName);
+      expect((await shelf.db.select(shelf.db.designs).get()).map((d) => d.id), [design]);
+      expect(await shelf.db.select(shelf.db.pictures).get(), isEmpty, reason: 'nothing became Picture only');
+      expect([for (final m in c.members(c.box)) c.cloth[m].name], _namesBefore);
+    });
+
+    test('in a backup imported into a new install, comes back as it was', () async {
+      final old = Shelf(memoryDb());
+      await _madeBefore(old);
+      final backup = await exportBackup(old.db, testSideDb);
+      final shelf = Shelf(memoryDb());
+      await ensureSampleBox(shelf);
+      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _names);
+      final (:c, shelf: _) = await studio(on: shelf, seeded: false);
+      await c.importFile(backup);
+      await pumpEventQueue();
+      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), unorderedEquals(_namesBefore));
+      expect(await _piecesByName(shelf), _beforeByName);
+    });
+  });
+
   group('a Sample box made before 22 Oct', () {
     test('is swapped: the swatches and their designs go, her own cloth and the box stay, the designs stay as pictures '
         'made first', () async {
@@ -369,9 +417,9 @@ void main() {
       expect(drawn.toSet(), {fromSwatches, mixed});
       expect((await shelf.db.select(shelf.db.boxes).get()).map((b) => (b.id, b.name)), [(box, 'sample')]);
       final cloth = await shelf.db.select(shelf.db.cloths).get();
-      expect(cloth.map((x) => x.name), [own.name, ..._names]);
+      expect(cloth.map((x) => x.name), [own.name, ..._namesBefore]);
       expect(cloth.every((x) => x.box == box), isTrue);
-      expect(cloth.where((x) => x.id != own.id).map((x) => x.pieces).toList(), _today);
+      expect(cloth.where((x) => x.id != own.id).map((x) => x.pieces).toList(), _before);
       expect((await shelf.db.select(shelf.db.designs).get()).map((d) => d.id), [hers]);
       final pictures = await shelf.db.select(shelf.db.pictures).get();
       expect({for (final p in pictures) p.name: p.design}, {'Swatches': null, 'Mixed': null}, reason: 'Picture only');
@@ -397,7 +445,7 @@ void main() {
       }
       await replaceDrawnSample(shelf);
       final cloth = await shelf.db.select(shelf.db.cloths).get();
-      expect(cloth.map((x) => x.name), _names);
+      expect(cloth.map((x) => x.name), _namesBefore);
       expect(cloth.every((x) => x.box == box), isTrue);
     });
 
@@ -408,7 +456,7 @@ void main() {
       final recropped = await shelf.recrop(madder.id, fixtureJpeg, measuredFor(l: 40));
       expect((recropped.name, recropped.version), ('Madder', 2));
       await replaceDrawnSample(shelf);
-      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _names);
+      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _namesBefore);
     });
 
     test('emptied, stays empty; her own cloth in it stays and nothing goes in', () async {
@@ -467,7 +515,7 @@ void main() {
       await ensureSampleBox(shelf);
       final (:c, shelf: _) = await studio(on: shelf, seeded: false);
       await c.importFile(backup);
-      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _names);
+      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _namesBefore);
       final after = await _ids(shelf);
       await c.replaceDrawnSample();
       expect(await _ids(shelf), after);
@@ -487,7 +535,7 @@ void main() {
       expect(await _ids(shelf), imported, reason: 'the backup\'s swatches stay');
       expect(await shelf.swatchesToReplace(drawnSwatches), imported, reason: 'no marker: the next open swaps them');
       await replaceDrawnSample(shelf);
-      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _names);
+      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _namesBefore);
     });
 
     test('a swap cut off on the fourth new cloth leaves the old box whole, and the next open swaps it', () async {
@@ -503,10 +551,15 @@ void main() {
       expect(await shelf.swatchesToReplace(drawnSwatches), before);
       watch.failOnCloth = null;
       await replaceDrawnSample(shelf);
-      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _names);
+      expect((await shelf.db.select(shelf.db.cloths).get()).map((x) => x.name), _namesBefore);
     });
   });
 }
+
+/* A Sample box as one made from 22 October to 23 December 2026 holds it: the ten cloths of then, at the counts of
+   2 November, both markers done. Returns the box. */
+Future<int> _madeBefore(Shelf shelf) async =>
+    shelf.addBoxWithCloth(sample: true, cloth: await measuredSampleCloth(cloth: sampleClothBefore));
 
 /* A Sample box as one made before 22 Oct holds it: the eight drawn swatches by name, 7 pieces each, and no swap
    marker. Returns the box. */

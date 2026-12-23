@@ -75,8 +75,8 @@ void main() {
     await letWork(tester, done: () => screen.evaluate().isNotEmpty && tester.widget<StudioScreen>(screen).controller.box != null,
         turns: 200);
     final c = tester.widget<StudioScreen>(screen).controller;
-    expect([for (final m in c.members(c.box)) c.cloth[m].name], [for (final s in sampleCloth) s.name],
-        reason: 'the first board is arranged from the real cloth, not the swatches');
+    expect([for (final m in c.members(c.box)) c.cloth[m].name], [for (final s in sampleClothBefore) s.name],
+        reason: 'the first board is arranged from the real cloth of then, not the swatches');
     await tester.pumpWidget(const SizedBox.shrink());
     await letWork(tester, turns: 3);
   });
@@ -96,7 +96,7 @@ void main() {
         turns: 200);
     final c = tester.widget<StudioScreen>(screen).controller;
     await letWork(tester, done: () => c.saved.isEmpty && c.pictures.isNotEmpty, turns: 400);
-    expect([for (final m in c.members(c.box)) c.cloth[m].name], [for (final s in sampleCloth) s.name]);
+    expect([for (final m in c.members(c.box)) c.cloth[m].name], [for (final s in sampleClothBefore) s.name]);
     expect(c.saved, isEmpty);
     expect([for (final p in c.pictures) (p.name, p.design)], [('Old swatches', null)], reason: 'Picture only');
     final png = await tester.runAsync(() => shelf.pictureOf(c.pictures.single.id));

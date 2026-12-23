@@ -18,10 +18,24 @@ const _sizes = [(rows: 7, cols: 5), (rows: 3, cols: 12), (rows: 12, cols: 3), (r
 /* Cases whose outcome is not a pass, each reported to the owner (1 November 2026) and left until he decides; a case not
    listed must pass. Keyed '<pattern> <box> <rows>x<cols>'; the comment is what the rule measured then. */
 const Map<String, Outcome> _known = {
-  // The Sample box of 2 November 2026 (Purple 34, Turmeric 31, White 40, the rest 12; 189 pieces) has too few pieces
-  // for a 12 x 12 Chain. The tuning pool has no dark cloth with a piece for every 12 x 12 link.
+  // The Sample box of 23 December 2026 (Dark green 34, Turmeric 31, White 40, the rest 12; 189 pieces) has too few
+  // pieces for a 12 x 12 Chain, as the box of 2 November 2026 had. The tuning pool has no dark cloth with a piece for
+  // every 12 x 12 link.
   'chain Sample 12x12': Outcome.cannot, // noChainCloth
   'chain Tuning pool 12x12': Outcome.cannot, // noChainCloth
+};
+
+/* The cases the Sample box of 23 December 2026 (Violet and Sky blue in the places of Purple and Navy) fails and the
+   box of 2 November 2026 passed, seed 1, accepted by the owner on 23 December 2026. Each maps to the separation it
+   measured that day, against a bar of half the gap its target asks for (rules.dart): Cross and Wave are less clear
+   on these boards, not broken. A listed case that passes, or measures less, fails the test. */
+const Map<String, double> _accepted = {
+  'cross Sample 3x3': 27.7, 'cross Sample 3x4': 25.2, 'cross Sample 4x3': 25.2, 'cross Sample 4x4': 22.2,
+  'cross Sample 4x6': 19.6, 'cross Sample 6x4': 19.6, 'cross Sample 4x8': 18.9, 'cross Sample 8x4': 18.9,
+  'cross Sample 4x9': 19.2, 'cross Sample 9x4': 19.2, 'cross Sample 4x12': 20.0, 'cross Sample 12x4': 20.0,
+  'cross Sample 6x8': 21.7, 'cross Sample 8x6': 21.7,
+  'wave Sample 3x11': 27.8, 'wave Sample 11x3': 27.8, 'wave Sample 3x12': 27.7, 'wave Sample 12x3': 27.7,
+  'wave Sample 4x8': 28.6,
 };
 
 /* The most same-cloth neighbours accepted on a case that passes, for now, by the owner (2 November 2026); a case not
@@ -40,7 +54,8 @@ void main() {
         for (final g in _sizes) {
           final c = runCase(key, box, g, 1);
           final id = '${key.name} ${box.name} ${g.rows}x${g.cols}';
-          expect(c.outcome, _known[id] ?? Outcome.pass, reason: '$id: ${c.fills ? c.solved!.rule.detail : c.why}');
+          expect(c.outcome, _known[id] ?? (_accepted.containsKey(id) ? Outcome.fail : Outcome.pass),
+              reason: '$id: ${c.fills ? c.solved!.rule.detail : c.why}');
           if (c.outcome == Outcome.cannot) continue;
           judged++;
           if (c.solved!.rule.passes) mine++;
@@ -54,6 +69,19 @@ void main() {
       expect(mine, greaterThan(chance), reason: 'passes $mine of $judged; random $chance');
     }, timeout: const Timeout(Duration(minutes: 3)));
   }
+
+  test('the Sample box fails only by the separation the owner accepted on 23 December 2026, no less', () {
+    final box = sampleBox();
+    for (final MapEntry(key: id, value: was) in _accepted.entries) {
+      final [name, _, size] = id.split(' ');
+      final [rows, cols] = size.split('x').map(int.parse).toList();
+      final c = runCase(LayoutKey.values.byName(name), box, (rows: rows, cols: cols), 1);
+      expect(c.outcome, Outcome.fail,
+          reason: '$id: ${c.fills ? 'now passes, ${c.solved!.rule.detail}: take it off the list' : c.why}');
+      final separation = c.solved!.rule.terms.firstWhere((t) => t.name == 'separation').value;
+      expect(separation, greaterThanOrEqualTo(was - 0.05), reason: '$id: ${c.solved!.rule.detail}, was $was');
+    }
+  });
 
   test('the Single Irish Chain: diagonal chains six squares apart, crossing as a five-square X at the middle', () {
     final t = targetMap(LayoutKey.chain, (rows: 7, cols: 7));
