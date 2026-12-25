@@ -30,6 +30,9 @@ void main() {
     final words = placed.firstWhere((m) => !squares.contains(m));
     expect(double.parse(words[1]!), closeTo(400 * 72 / 300, 0.01), reason: 'the footer at 300 px to the inch');
     expect(double.parse(words[2]!), closeTo(40 * 72 / 300, 0.01));
+    // Its top is the grid's foot, 8.5 mm above the paper's edge, so it never runs onto the squares.
+    final from = RegExp(r'1 0 0 1 [-\d.]+ ([\d.]+) cm[^m]*$').firstMatch(pdf.substring(0, words.start))!;
+    expect(mm(from[1]!) + mm(words[2]!), closeTo(8.5, 0.05));
   });
 
   test('a design whose cloth has gone still makes its sheet, those squares plain', () async {

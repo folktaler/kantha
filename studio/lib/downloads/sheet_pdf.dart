@@ -14,7 +14,7 @@ Future<Uint8List> sheetPdf(DesignView d, Map<String, Uint8List?> photos, Uint8Li
   const cm = PdfPageFormat.cm, mm = PdfPageFormat.mm, size = patchCm * cm, seam = 0.2 * mm;
   final images = {for (final e in photos.entries) if (e.value != null) e.key: pw.MemoryImage(e.value!)};
   final words = pw.MemoryImage(footer);
-  // The footer's picture at 300 px to the inch, so its words are the 7 pt they were drawn at.
+  // The footer's picture at 300 px to the inch, so its words are the 10 pt they were drawn at.
   final wordsW = words.width! * 72 / 300, wordsH = words.height! * 72 / 300;
   final bottom = a4.my + a4.bh;
   final doc = pw.Document(compress: compress);
@@ -42,8 +42,8 @@ Future<Uint8List> sheetPdf(DesignView d, Map<String, Uint8List?> photos, Uint8Li
           pw.Positioned(left: a4.mx * cm - seam / 2, top: (a4.my + r * patchCm) * cm - seam / 2,
               child: pw.Container(width: a4.bw * cm + seam, height: seam, color: PdfColor.fromInt(0xFF1E2027))),
       ])),
-      // The footer, centred in the bottom margin.
-      pw.Positioned(left: (sheetW * cm - wordsW) / 2, top: bottom * cm + ((sheetH - bottom) * cm - wordsH) / 2,
+      // The footer, centred under the grid: its picture starts at the grid's foot (footer_png.dart).
+      pw.Positioned(left: (sheetW * cm - wordsW) / 2, top: bottom * cm,
           child: pw.Image(words, width: wordsW, height: wordsH)),
     ]),
   ));

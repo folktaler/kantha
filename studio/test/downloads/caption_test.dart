@@ -13,7 +13,7 @@ DesignView zinnia() => DesignView(id: 'P-1', name: 'Zinnia', layout: LayoutKey.c
 void main() {
   test("the words: the sheet's footer, and the photo's four caption lines", () {
     final w = wordsFor(lookupL(const Locale('en')), zinnia());
-    expect(w.footer, 'Zinnia · made with kantha.app');
+    expect(w.footer, ('Zinnia', 'made with kantha.app'));
     expect(w.caption, ['Zinnia', 'Chess — Every seam earns its keep, light against dark.',
       'Upcycled from 35 cloth pieces', 'made with kantha.app']);
   });

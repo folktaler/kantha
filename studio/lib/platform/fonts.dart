@@ -1,9 +1,9 @@
 /* The bundled faces the first screen does not draw with, loaded when they are needed instead of before the first
-   frame (his decision, 20 Oct): Public Sans, which only the saved photo and the sheet's footer set, and Noto Sans
+   frame (his decision, 20 Oct): Public Sans, which only the saved photo sets, and Noto Sans
    Malayalam, the studio's fallback for Malayalam. Malayalam loads just after the first frame (app.dart), or before it
    when a name on the first screen is written in it, so that screen does not change face once drawn. Public Sans's
    files are fetched into memory just after the first frame (app.dart), which lays nothing out again, and the face is
-   made from those bytes when a file is first made (take_menus.dart): a studio opened online still makes its files
+   made from those bytes when a photo is first made (take_menus.dart): a studio opened online still makes its photo
    once the network has gone. Each is fetched and loaded once; one that failed is tried again next time it is asked
    for. pubspec.yaml lists their files as assets, not as fonts, so the font manifest that loads before the first
    frame does not name them. */
