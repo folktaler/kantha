@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:kantha_studio/downloads/footer_png.dart';
 import 'package:kantha_studio/l10n/app_localizations.dart';
+import 'package:kantha_studio/platform/fonts.dart' show loadMalayalam;
 import '../support/fonts.dart';
 
 /* The inked box of a picture: its first and last inked column and row. */
@@ -22,15 +25,22 @@ import '../support/fonts.dart';
 double mm(num px) => px / footerPpi * 25.4;
 
 void main() {
-  setUp(loadFonts);
+  setUp(() async => Future.wait([loadFonts(), loadMalayalam()]));
 
-  Future<img.Image> footer(WidgetTester tester, String name, String line) async =>
-      img.decodePng((await tester.runAsync(() => footerPng(name, line)))!)!;
+  Future<img.Image> footer(WidgetTester tester, String name, String line, [List<String> phoneFaces = const []]) async =>
+      img.decodePng((await tester.runAsync(() => footerPng(name, line, phoneFaces: phoneFaces)))!)!;
 
   /* The last pixels of the line, as wide as the words after the name are on their own but for the space they start with,
      which a letter before it may lean into. */
   Uint8List tail(img.Image p, int width) =>
       img.copyCrop(p, x: p.width - width + 6, y: 0, width: width - 6, height: p.height).getBytes();
+
+  /* The words after the name, cut to their ink, wherever their baseline is. */
+  Uint8List words(img.Image p, img.Image alone) {
+    final from = ink(alone).left, width = alone.width - from;
+    final t = img.copyCrop(p, x: p.width - width, y: 0, width: width, height: p.height), box = ink(t);
+    return img.copyCrop(t, x: box.left, y: box.top, width: box.right - box.left + 1, height: box.bottom - box.top + 1).getBytes();
+  }
 
   test('the footer is 10 pt at 300 px to the inch', () => expect(footerSize * 72 / footerPpi, closeTo(10, 1e-9)));
 
@@ -73,6 +83,55 @@ void main() {
       expect(box.bottom, lessThan(p.height - 1), reason: '$what: no tail cut off');
       expect(8.5 - mm(box.bottom + 1), greaterThan(what.contains('Malayalam') ? 3.4 : 4.2), reason: '$what: from the edge');
     }
+  });
+
+  /* Names with letters taller or deeper than English ones. The studio has no face for the last three: a phone draws them
+     with its own, and here they are drawn with the Mac's, where it has them. */
+  final tall = {
+    'English': ('Zinnia', null), 'Vietnamese, two accents to a letter': ('ẾỖÅ Ẩm thực Ự', null),
+    'Malayalam': ('കാന്ത ഒരു പരീക്ഷണം സ്ത്രീ', null), 'letters Geist makes from two, a letter and its dot': ('Paṭṭu ṛ ṣ ḍ ḥ ṅ ẓ', null),
+    'very long': ('ẾPaṭṭu ' * 60, null),
+    'Urdu': ('کڑھائی والی گڑیا ٹھیک', '/System/Library/Fonts/NotoNastaliq.ttc'),
+    'Thai': ('ผ้าปะที่ปู่ให้ ญี่ปุ่น', '/System/Library/Fonts/Supplemental/Thonburi.ttc'),
+    'Burmese': ('မြန်မာချုပ်လုပ်ငန်း ကြိုး', '/System/Library/Fonts/NotoSansMyanmar.ttc'),
+  };
+  for (final MapEntry(key: what, value: (name, face)) in tall.entries) {
+    testWidgets('no letter is cut off or on the grid, and the words after the name stay 10 pt: $what', (tester) async {
+      if (face != null) {
+        await tester.runAsync(() => (FontLoader('Mac $what')
+          ..addFont(Future.value(ByteData.sublistView(File(face).readAsBytesSync())))).load());
+      }
+      final alone = await footer(tester, '', 'made with kantha.app');
+      final p = await footer(tester, name, 'made with kantha.app', ['Mac $what']);
+      if (face != null) {
+        expect(p.getBytes(), isNot((await footer(tester, name, 'made with kantha.app')).getBytes()), reason: 'its own letters, not boxes');
+      }
+      final inked = p.where((x) => x.a > 0).map((x) => x.y).toSet();
+      expect(p.height, alone.height, reason: 'the same place under the grid');
+      expect(inked.contains(0) || inked.contains(p.height - 1), isFalse, reason: 'ink on its first or last row');
+      expect(mm(ink(p).top), greaterThan(0.3), reason: 'clear of the grid');
+      expect(p.width, lessThanOrEqualTo(footerMaxWidth));
+      expect(words(p, alone), words(alone, alone));
+      final tenPt = (TextPainter(textDirection: TextDirection.ltr, text: TextSpan(text: name, style: TextStyle(fontFamily: 'Geist',
+          fontFamilyFallback: ['Noto Sans Malayalam', 'Public Sans', 'Mac $what'], fontSize: footerSize)))..layout()).width;
+      if (face == null) {
+        if (what != 'very long') expect(p.width - alone.width, closeTo(tenPt, 4), reason: 'the name too is 10 pt');
+      } else if (p.width - alone.width < tenPt - 4) {
+        expect(ink(p).bottom - ink(p).top, greaterThan(p.height - 10), reason: 'set smaller only as much as it needs to fit');
+      }
+    }, skip: face != null && !File(face).existsSync());
+  }
+
+  testWidgets('a letter Geist has not is drawn in Public Sans, not as a box', (tester) async {
+    final box = await footer(tester, '\u{10FFFD}', 'x'), okina = await footer(tester, 'ʻ', 'x');
+    expect(okina.getBytes(), isNot(box.getBytes()));
+  });
+
+  testWidgets('a letter that starts left of its place is whole', (tester) async {
+    final alone = await footer(tester, '', 'x'), p = await footer(tester, 'jasmine', 'x');
+    final wide = (TextPainter(textDirection: TextDirection.ltr, text: const TextSpan(text: 'jasmine',
+        style: TextStyle(fontFamily: 'Geist', fontSize: footerSize)))..layout()).width;
+    expect(p.width - alone.width, greaterThan(wide.ceil()), reason: 'the columns its j reaches back over');
   });
 
   testWidgets('its words are the softer ink', (tester) async {

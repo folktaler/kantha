@@ -196,8 +196,8 @@ class _KanthaAppState extends State<KanthaApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.hideLoading();
       // Malayalam, unless a name on the first screen needed it already: its face loads now, after it (his decision,
-      // 20 Oct). Public Sans, which only the saved photo sets: its files are fetched into memory now, so
-      // Save photo still works once the network has gone, and its face is made from them when a photo is first made
+      // 20 Oct). Public Sans, which only the files set: its files are fetched into memory now, so Print pattern and
+      // Save photo still work once the network has gone, and its face is made from them when a file is first made
       // (take_menus.dart), so its fonts-change message does not lay out every line on the screen again just after
       // the first frame.
       unawaited(widget.malayalam().catchError((Object e, StackTrace st) => reportError(e, st, 'while the Malayalam face loaded')));

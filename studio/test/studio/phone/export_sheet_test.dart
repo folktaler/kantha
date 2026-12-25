@@ -119,6 +119,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets("Print pattern PDF loads Public Sans before it draws the design's name, which may have letters Geist has not",
+      (tester) async {
+    final c = await pumpStudio(tester, size: phone, delivery: CaptureDelivery());
+    final id = await tester.runAsync(() => c.takeAwayNow());
+    forgetPublicSans();
+    final asked = <String>[];
+    final assets = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    assets.setMockMessageHandler('flutter/assets', (m) async {
+      asked.add(Uri.decodeFull(utf8.decode(m!.buffer.asUint8List(m.offsetInBytes, m.lengthInBytes))));
+      return null;
+    });
+    addTearDown(() async {
+      assets.setMockMessageHandler('flutter/assets', null);
+      forgetPublicSans();
+      await tester.runAsync(loadPublicSans);
+    });
+    await tester.runAsync(() async {
+      try {
+        await TakeAway(delivery: CaptureDelivery()).sheet(c, c.designFor(id!)!);
+      } catch (_) {} // no asset is given here
+    });
+    expect(asked.where((a) => a.contains('PublicSans')), isNotEmpty);
+  });
+
   testWidgets('on a phone Save photo hands over one PNG and the sheet closes', (tester) async {
     final d = CaptureDelivery();
     await pumpStudio(tester, size: phone, delivery: d);
