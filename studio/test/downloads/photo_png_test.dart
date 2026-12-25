@@ -12,13 +12,14 @@ Future<void> loadFonts() async {
     ..addFont(rootBundle.load('assets/fonts/PublicSans-SemiBold.ttf'));
   final ml = FontLoader('Noto Sans Malayalam')..addFont(rootBundle.load('assets/fonts/NotoSansMalayalam-Regular.ttf'))
     ..addFont(rootBundle.load('assets/fonts/NotoSansMalayalam-SemiBold.ttf'));
-  await Future.wait([sans.load(), ml.load()]);
+  final geist = FontLoader('Geist')..addFont(rootBundle.load('assets/fonts/Geist-Regular.ttf'));
+  await Future.wait([sans.load(), ml.load(), geist.load()]);
 }
 
 /* The picture drawn now against the one drawn before: the same size; above `wordsFrom` (the drawing: ground, cloth,
    seams) every pixel the same; from there down (the words) all but `allow` pixels the same — each machine's text
    rasteriser sets a glyph's edges a little differently (the fixtures were drawn on the Mac; the mini's build differed
-   in 763 pixels of the photo's caption and 181 of the footer, none of the drawing). `allow` sits under the inked
+   in 763 pixels of the photo's caption, none of the drawing). `allow` sits under the inked
    pixels of the smallest line (the photo's fourth line has 1,823; the footer's one line 3,807), so a changed colour,
    face or weight on any one line still fails. */
 void expectSamePicture(Uint8List? png, String fixture, String reason, {required int wordsFrom, required int allow}) {
@@ -40,8 +41,9 @@ void expectSamePicture(Uint8List? png, String fixture, String reason, {required 
 }
 
 void main() {
-  testWidgets('the photo and the footer she shares are what they were before the studio went to Inter', (tester) async {
-    // Both fixtures were drawn by the studio of 11 Oct (737bb39), with these fonts loaded, for this design and these words.
+  testWidgets("the photo she shares is what it was before the studio went to Inter, and the sheet's footer what it was when drawn", (tester) async {
+    // The photo's fixture was drawn by the studio of 11 Oct (737bb39), with these fonts loaded, for this design and these words.
+    // The footer's was redrawn on 25 December 2026, when its words went to Geist, 10 pt.
     // The photo's drawing (above wordsFrom) was redrawn on 8 November 2026 on the plain panel, as the frame it was on
     // left the studio; its words are still 11 Oct's.
     await tester.runAsync(loadFonts);
@@ -49,7 +51,7 @@ void main() {
         ['കാന്ത — ഒരു പരീക്ഷണം', 'High contrast — Every seam earns its keep, light against dark.',
           'Upcycled from 35 cloth pieces', 'made with kantha.app'])))?.png;
     expectSamePicture(png, 'test/fixtures/photo-fixture.png', 'the photo', wordsFrom: 1100, allow: 1500);
-    final footer = await tester.runAsync(() => footerPng('കാന്ത · made with kantha.app'));
+    final footer = await tester.runAsync(() => footerPng('കാന്ത', 'made with kantha.app'));
     expectSamePicture(footer, 'test/fixtures/footer-fixture.png', "the sheet's footer", wordsFrom: 0, allow: 400);
   }, tags: 'pixels');
 

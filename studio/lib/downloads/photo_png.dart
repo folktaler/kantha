@@ -27,7 +27,7 @@ const _capHeight = 1446 / 2000, _leading = 0.5, _spacing = 0.55;
 
 // The cloth's base and its seams.
 const _base = Color(0xFFEAE5D5), _seam = Color(0x551E2027);
-// The caption's face and inks: Public Sans, as the sheet sets it, whatever face the studio's screens use.
+// The caption's face and inks: Public Sans, whatever face the studio's screens use.
 const _font = 'Public Sans';
 const _ink = Color(0xFF1E2027), _ink2 = Color(0xFF545963), _ink3 = Color(0xFF666A75);
 

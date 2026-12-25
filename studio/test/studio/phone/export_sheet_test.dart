@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -118,6 +119,39 @@ void main() {
     expect(asked.where((a) => a.contains('PublicSans')), isEmpty, reason: 'the face was made from the files held');
     expect(tester.takeException(), isNull);
   });
+
+  // Public Sans is there only for the letters of a design's name that Geist has not.
+  for (final (what, answer) in [('fails to load', () async => null), ('never answers', () => Completer<ByteData?>().future)]) {
+    testWidgets('Print pattern PDF asks for Public Sans, and is made without it when it $what', (tester) async {
+      final c = await pumpStudio(tester, size: phone, delivery: CaptureDelivery());
+      final id = await tester.runAsync(() => c.takeAwayNow());
+      forgetPublicSans();
+      final asked = <String>[];
+      final assets = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      assets.setMockMessageHandler('flutter/assets', (m) {
+        asked.add(Uri.decodeFull(utf8.decode(m!.buffer.asUint8List(m.offsetInBytes, m.lengthInBytes))));
+        return answer();
+      });
+      addTearDown(() async {
+        assets.setMockMessageHandler('flutter/assets', null);
+        forgetPublicSans();
+        await tester.runAsync(loadPublicSans);
+      });
+      final reported = <String>[], onError = FlutterError.onError;
+      FlutterError.onError = (d) => reported.add('${d.context}');
+      Uint8List? pdf;
+      try {
+        pdf = await tester.runAsync(() =>
+            TakeAway(delivery: CaptureDelivery()).sheet(c, c.designFor(id!)!).timeout(const Duration(seconds: 6)));
+      } finally {
+        FlutterError.onError = onError;
+      }
+      expect(asked.where((a) => a.contains('PublicSans')), isNotEmpty);
+      expect(pdf, isNotNull, reason: 'the sheet was made');
+      expect(latin1.decode(pdf!.sublist(0, 5)), '%PDF-');
+      expect(reported, ["while Public Sans loaded for a sheet's footer"]);
+    });
+  }
 
   testWidgets('on a phone Save photo hands over one PNG and the sheet closes', (tester) async {
     final d = CaptureDelivery();

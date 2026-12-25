@@ -80,7 +80,7 @@ class TakeAway {
     return {for (var i = 0; i < cloth.length; i++) cloth[i].key: jpegs[i]};
   }
 
-  /* The files' own faces: Public Sans, which every file sets, made here the first time a file is made from the files
+  /* The photo's own faces: Public Sans, made here the first time a file is made from the files
      the app fetched just after its first frame (fetched now if that failed), and Malayalam
      (which the app loads just after its first frame; asked for again, in case that load failed) only when the words
      have Malayalam in them, so a Malayalam face that will not load fails no file without it. */
@@ -92,10 +92,16 @@ class TakeAway {
   /* The A4 sheet (Print pattern PDF). */
   Future<Uint8List> sheet(StudioController c, DesignView d) async {
     final jpegs = await _jpegs(c, d);
-    final footer = wordsFor(c.words, d).footer;
-    await _faces([footer]);
+    final (name, madeWith) = wordsFor(c.words, d).footer;
+    // Only a letter Geist has not needs Public Sans here: a sheet never fails, or waits long, for want of it.
+    try {
+      await loadPublicSans().timeout(const Duration(seconds: 3));
+    } catch (e, st) {
+      reportError(e, st, "while Public Sans loaded for a sheet's footer");
+    }
+    if (hasMalayalam('$name$madeWith')) await loadMalayalam();
     await loadSheetPdf();
-    return sheet_pdf.sheetPdf(d, jpegs, await footerPng(footer));
+    return sheet_pdf.sheetPdf(d, jpegs, await footerPng(name, madeWith));
   }
 
   /* preparePhoto: the photo for the design as it is now, unless it is made or
