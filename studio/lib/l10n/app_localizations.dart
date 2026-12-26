@@ -648,7 +648,7 @@ abstract class L {
   /// No description provided for @canvasShopNote.
   ///
   /// In en, this message translates to:
-  /// **'catsofkochi shop'**
+  /// **'kantha.app shop'**
   String get canvasShopNote;
 
   /// No description provided for @canvasBackupNote.

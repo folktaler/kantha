@@ -317,7 +317,7 @@ void main() {
     await pumpStudio(tester, size: phone);
     await tester.tap(key('phone-menu'));
     await tester.pumpAndSettle();
-    for (final w in ['Back to site', 'Help', 'Privacy policy', 'Shop', 'catsofkochi shop', 'Back up or move to another device',
+    for (final w in ['Back to site', 'Help', 'Privacy policy', 'Shop', 'kantha.app shop', 'Back up or move to another device',
         'Your work is kept on this device only']) {
       expect(find.text(w), findsOneWidget, reason: w);
     }
@@ -333,12 +333,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(row));
       await tester.pumpAndSettle();
-      expect(find.text('catsofkochi shop'), findsNothing, reason: 'the sheet closed');
+      expect(find.text('kantha.app shop'), findsNothing, reason: 'the sheet closed');
     }
     await tester.tap(key('phone-title'));
     await tester.pumpAndSettle();
     expect(went.log, ['link https://kantha.app/', 'link https://kantha.app/help', 'link https://kantha.app/policies/privacy',
-        'link https://catsofkochi.com/shop/', 'designs']);
+        'link https://kantha.app/shop', 'designs']);
   });
 
   testWidgets('a tablet turned to a short phone toasts the first thing the studio says after it turns', (tester) async {

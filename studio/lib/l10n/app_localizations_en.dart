@@ -348,7 +348,7 @@ class LEn extends L {
   String get canvasClose => 'Close';
 
   @override
-  String get canvasShopNote => 'catsofkochi shop';
+  String get canvasShopNote => 'kantha.app shop';
 
   @override
   String get canvasBackupNote => 'Your work is kept on this device only';

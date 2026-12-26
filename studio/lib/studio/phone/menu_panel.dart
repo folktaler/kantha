@@ -3,7 +3,7 @@
    0.3 s (cubic-bezier(0.4, 0, 0.2, 1)) while ≡ turns into × over the same 0.3 s; its rows fade in over 0.5 s (CSS
    `ease`). It closes at once on ×, Escape, Back, or a row chosen, and the top bar turns paper 1 again over 0.3 s.
    Back to site (first, his pick, 8 November 2026), Help, Privacy policy, Shop and Back up or move to another device are
-   its rows: words left-aligned 16 px in, no chevrons, no rules between them; Shop, which leaves for another site, carries
+   its rows: words left-aligned 16 px in, no chevrons, no rules between them; Shop, which opens a new tab in a browser, carries
    ↗. Each row closes the menu, then goes where it leads. Under them, on OPFS or a phone's file only, the room her work
    takes here, with Free up space beside it when a good share of that room is empty (his decisions, 21 and 22 Oct). */
 import 'package:flutter/material.dart';
@@ -16,7 +16,7 @@ import '../studio_screen.dart';
 import 'phone_sheet.dart' show PhoneButton, PhoneButtonKind;
 import 'phone_theme.dart';
 
-/* Shop: the catsofkochi shop, in a new tab in a browser. Back to site, Help and the privacy policy: the site's own
+/* Shop: kantha.app's shop, in a new tab in a browser. Back to site, Help and the privacy policy: the site's own
    pages, in the same tab in a browser and kantha.app's on a phone. openLink picks the tab (platform/links.dart). */
 final shopLink = shopUri(), siteLink = siteUri(), helpLink = helpUri(), privacyLink = privacyUri();
 

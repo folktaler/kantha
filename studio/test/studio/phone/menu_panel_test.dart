@@ -110,7 +110,7 @@ void main() {
       names.add(n);
       if (n == 'Close') break;
     }
-    expect(names, ['Back to site', 'Help', 'Privacy policy', 'Shop\ncatsofkochi shop',
+    expect(names, ['Back to site', 'Help', 'Privacy policy', 'Shop\nkantha.app shop',
         'Back up or move to another device\nYour work is kept on this device only', 'Open, ${c.name}', '(its words)', '(its words)', 'Close']);
   });
 
