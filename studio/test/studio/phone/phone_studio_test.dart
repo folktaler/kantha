@@ -338,7 +338,7 @@ void main() {
     await tester.tap(key('phone-title'));
     await tester.pumpAndSettle();
     expect(went.log, ['link https://kantha.app/', 'link https://kantha.app/help', 'link https://kantha.app/policies/privacy',
-        'link https://catsofkochi.com/shop/', 'designs']);
+        'link https://kantha.app/shop', 'designs']);
   });
 
   testWidgets('a tablet turned to a short phone toasts the first thing the studio says after it turns', (tester) async {
